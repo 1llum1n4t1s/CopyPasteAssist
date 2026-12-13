@@ -640,6 +640,16 @@
    *
    * いずれも disabled でないものだけ返す。
    */
+  /**
+   * engagement panel の target-id がライブチャットかを判定する。
+   * 旧実装は `/chat/` で判定しており、YouTube 純正の「質問」(Gemini) パネル `PAyouchat` まで
+   * ライブチャットとみなして閉じてしまい、質問機能が使えなくなっていた。
+   */
+  function isLiveChatPanelId(targetId) {
+    const id = String(targetId || "").toLowerCase();
+    return /live[-_]?chat/.test(id);
+  }
+
   function findLiveChatPanelCloseButton() {
     // 戦略 1（本命）: iframe 内の yt-live-chat-header-renderer #close-button
     const chatFrame = document.querySelector("ytd-live-chat-frame");
@@ -665,7 +675,11 @@
     for (const btn of allBtns) {
       if (btn.disabled) continue;
       const txt = (btn.textContent || "").trim();
-      if (txt === "パネルを閉じる" || txt === "Close panel") return btn;
+      if (txt !== "パネルを閉じる" && txt !== "Close panel") continue;
+      // YouTube 純正の「質問」(Gemini) など、ライブチャット以外のパネルのボタンは閉じない
+      const owner = btn.closest("ytd-engagement-panel-section-list-renderer");
+      if (owner && !isLiveChatPanelId(owner.getAttribute("target-id"))) continue;
+      return btn;
     }
 
     // 戦略 3（フォールバック）: engagement panel の header close button
@@ -673,8 +687,7 @@
       'ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"]'
     );
     for (const panel of panels) {
-      const targetId = (panel.getAttribute("target-id") || "").toLowerCase();
-      if (!/chat/.test(targetId)) continue;
+      if (!isLiveChatPanelId(panel.getAttribute("target-id"))) continue;
       const btn = panel.querySelector(
         'button[aria-label*="閉じる"], button[aria-label*="Close"]'
       );

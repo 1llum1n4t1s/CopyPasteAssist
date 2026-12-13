@@ -25,7 +25,7 @@ const createChatPage = () => {
     querySelector: () => iframe,
   };
   // クリックすると YouTube と同じく frame が collapsed になるボタン（disabled のボタンは押しても何も起きない）。
-  const makeButton = (extra = {}) => ({ disabled: false, ownerDocument: { defaultView: null }, textContent: "",
+  const makeButton = (extra = {}) => ({ disabled: false, ownerDocument: { defaultView: null }, textContent: "", closest: () => null,
     click() { if (this.disabled) return; clicks++; frame.collapsed = true; }, ...extra });
   const closeButton = makeButton();
   // 探索の入力。iframe 内のボタン・動画下のボタン・engagement panel を差し替えられる。
@@ -195,23 +195,37 @@ describe("close button の探索", () => {
         ['ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"]']);
     });
 
-    it("target-id に chat を含む panel の閉じるボタンを押す", () => {
+    it("target-id が live-chat の panel の閉じるボタンを押す", () => {
       const page = withoutOthers();
       page.state.panels = [panel("engagement-panel-live-chat", page.makeButton())];
       attempt(page);
       assert.equal(page.clicks, 1);
     });
 
-    it("target-id の chat は大文字小文字を区別しない", () => {
+    it("target-id の live-chat は大文字小文字を区別しない", () => {
       const page = withoutOthers();
       page.state.panels = [panel("ENGAGEMENT-PANEL-LIVE-CHAT", page.makeButton())];
       attempt(page);
       assert.equal(page.clicks, 1);
     });
 
-    it("chat を含まない panel は押さない", () => {
+    it("live-chat でない panel は押さない", () => {
       const page = withoutOthers();
       page.state.panels = [panel("engagement-panel-comments", page.makeButton())];
+      attempt(page);
+      assert.equal(page.clicks, 0);
+    });
+
+    it("YouTube の「質問」(PAyouchat) panel は閉じない", () => {
+      const page = withoutOthers();
+      page.state.panels = [panel("PAyouchat", page.makeButton())];
+      attempt(page);
+      assert.equal(page.clicks, 0);
+    });
+
+    it("ライブチャット以外の panel 内の「パネルを閉じる」は押さない", () => {
+      const page = withoutOthers();
+      page.state.buttons = [page.makeButton({ textContent: "パネルを閉じる", closest: () => panel("PAyouchat", null) })];
       attempt(page);
       assert.equal(page.clicks, 0);
     });

@@ -1,6 +1,6 @@
 {
   "name": "web-viewing-assist",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "type": "commonjs",
   "description": "Browser extension that bundles the YouTube enhancements, Amazon auto-delivery totals, and a per-tab volume booster.",
   "scripts": {

@@ -16,7 +16,6 @@ Vuora は Chrome / Firefox 拡張機能 (Manifest V3)。Web ブラウジング�
 - **Chrome を起動するスクリプトはシード必須**: puppeteer.launch・chrome-launcher・Chrome の直接起動は、起動前に user-data-dir の `Local State` をシードする（`scripts/chrome-profile-seed.mjs`）。userDataDir 未指定の起動は作らない。理由は Windows アカウントのロック防止。
 - **popup / i18n**: popup は 10 タブ（`PopupTabs.ALL`）。UI は Chrome i18n で 9 言語、`_locales/en/messages.json` が正本。コードコメント / `console.log` は日本語。
 - **配信**: main のコミットに付けた軽量タグ `v<version>` の push で `publish.yml` が起動する。公開は明示依頼時に限る。
-- **memory-bank**: `memory-bank/WebRestrictionRemoval/*.md` は memory-bank-mcp 経由で扱う。
 - **旧呼称**: 「WEB閲覧アシスト」等の旧称を privacy-policy の改名履歴以外に残さない。
 
 ## 詳細ドキュメント（変更前に読む）

@@ -172,7 +172,7 @@ YouTube 機能拡張のマスターと各サブ機能が ON の場合だけ、�
 
 v1.0.x の旧バージョンが提供していた「右クリック解除 / テキスト選択解除 / 強制ペースト / 強制コピー / カスタム右クリック許可リスト」を含む「制限解除」機能は全て削除されました。それに伴い、`enabled` / `contextMenuAllowDomains` / `volumeBoosterEnabled` のストレージキーおよび `clipboardRead` / `clipboardWrite` / `contextMenus` / `scripting` 権限も削除されています。これら旧キーは自動アップデート時に Chrome の `chrome.storage.local.remove` で取り除かれます。
 
-Instagram クリーナー機能（`instagramCleanerEnabled` / `instagramCleanerFeatures`）も同時に追加されました。いずれもデフォルト OFF（オプトイン）であり、ユーザーが有効化しない限り Instagram の表示には一切影響しません。Instagram クリーナーの動作はクライアント側の DOM 操作・CSS 適用のみで、外部サーバーへの送信は一切行いません。
+Instagram クリーナー機能（`instagramCleanerEnabled` / `instagramCleanerFeatures`）も同時に追加されました。いずれもデフォルト OFF（オプトイン）であり、ユーザーが有効化しない限り Instagram の表示には一切影響しません。Instagram クリーナーの動作はクライアント側の DOM 操作・CSS 適用のみで、外部サーバーへの送信は一切行いません。Reels・Explore の URL リダイレクトでは、ホームへ戻す直前の機能名と元のパスを最大 30 秒、「今回だけ開く」を押したときはその元のパスを 10 分だけ、そのタブの `sessionStorage` に保持します（タブを閉じると消え、外部へ送らず、設定同期にも含めません）。
 
 YouTube Shorts 削除機能は YouTube 機能拡張のサブ機能 `searchFixerFeatures.removeShorts` として統合されました。これに伴い旧 `ytShortsRemovalEnabled` ストレージキーも削除されています。アップデート時、旧キーが `true` だったユーザーは `searchFixerFeatures.removeShorts = true` および `searchFixerEnabled = true` に自動転写されてから旧キーが削除されるため、Shorts 削除動作は継続されます。
 

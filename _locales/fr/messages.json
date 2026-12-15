@@ -350,13 +350,13 @@
     "message": "Nettoyeur Instagram"
   },
   "instagramCleanerMasterDesc": {
-    "message": "Masque les éléments superflus comme Reels, Explorer et les Stories d’un seul bouton."
+    "message": "Active uniquement les fonctions que vous choisissez ci-dessous (toutes sont désactivées par défaut)"
   },
   "tiktokCleanerMaster": {
     "message": "Nettoyeur TikTok"
   },
   "tiktokCleanerMasterDesc": {
-    "message": "Masque les éléments superflus comme le panneau des commentaires et les comptes suggérés d’un seul bouton."
+    "message": "Active uniquement les fonctions que vous choisissez ci-dessous (toutes sont désactivées par défaut)"
   },
   "xCleanerMaster": {
     "message": "Nettoyeur X"
@@ -366,8 +366,8 @@
   },
   "youtubeFeaturesHint": { "message": "Choisissez les fonctions YouTube à utiliser. Elles ne s’appliquent que lorsque l’interrupteur ci-dessus est activé." },
   "xFeaturesHint": { "message": "Choisissez les éléments de X à masquer. Ils ne s’appliquent que lorsque l’interrupteur ci-dessus est activé." },
-  "instagramFeaturesHint": { "message": "Choisissez les éléments de Instagram à masquer. Ils ne s’appliquent que lorsque l’interrupteur ci-dessus est activé." },
-  "tiktokFeaturesHint": { "message": "Choisissez les éléments de TikTok à masquer. Ils ne s’appliquent que lorsque l’interrupteur ci-dessus est activé." },
+  "instagramFeaturesHint": { "message": "Choisissez ce qu'il faut masquer sur Instagram, ce qu'il faut empêcher de s'ouvrir ou de se lire, et ce qu'il faut ajouter. Ne fonctionne que si l'interrupteur ci-dessus est activé. Dans les langues d'affichage autres que le japonais et l'anglais, certaines fonctions peuvent ne pas marcher." },
+  "tiktokFeaturesHint": { "message": "Choisissez ce qu'il faut masquer sur TikTok et ce qu'il faut ajouter. Ne fonctionne que si l'interrupteur ci-dessus est activé." },
   "featureIncludedIn": { "message": "Inclus dans « $PARENT$ »", "placeholders": {"parent":{"content":"$1"}} },
   "pickerActivateJp": {
     "message": "Choisir une couleur à l’écran"
@@ -725,12 +725,9 @@
   "tuneSubtabsAria": {
     "message": "Catégories des réglages"
   },
-  "categoryIgMain": {
-    "message": "Principal"
-  },
-  "categoryIgExtra": {
-    "message": "Extras"
-  },
+  "categoryIgHide": { "message": "Masquer" },
+  "categoryIgBlock": { "message": "Arrêter la navigation et la lecture" },
+  "categoryIgTools": { "message": "Ajouter des commandes vidéo et image" },
   "categoryTtMain": {
     "message": "Principal"
   },
@@ -1208,67 +1205,67 @@
     "message": "Supprimer Reels"
   },
   "feat_ig_reels_desc": {
-    "message": "Masque l’entrée Reels de la barre latérale/navigation et redirige de force les URL /reels/ vers l’accueil."
+    "message": "Masque Reels dans la barre latérale et la navigation, et vous ramène à l'accueil quand vous ouvrez le fil Reels (/reels/). Les reels partagés individuellement restent ouvrables."
   },
   "feat_ig_explore_label": {
     "message": "Supprimer Explorer"
   },
   "feat_ig_explore_desc": {
-    "message": "Masque l’entrée Explorer de la barre latérale/navigation et redirige de force les URL /explore/ vers l’accueil."
+    "message": "Masque Explore dans la barre latérale et la navigation, et vous ramène à l'accueil quand vous ouvrez la page d'accueil d'Explore (/explore/). Les pages de hashtags, de lieux et de recherche restent ouvrables."
   },
   "feat_ig_stories_label": {
     "message": "Masquer le bandeau Stories (accueil)"
   },
   "feat_ig_stories_desc": {
-    "message": "Masque par CSS le bandeau Stories (courtes vidéos éphémères de 24 h) en haut du fil d’accueil."
+    "message": "Masque la rangée de stories en haut de l'accueil"
   },
   "feat_ig_storiesAll_label": {
     "message": "Rediriger les URL Stories vers l’accueil"
   },
   "feat_ig_storiesAll_desc": {
-    "message": "Redirige toute visite de /stories/ vers l’accueil (évite les clics accidentels sur des liens partagés)."
+    "message": "Vous ramène à l'accueil quand vous essayez d'ouvrir des stories (la page se recharge). La rangée de stories en haut de l'accueil est aussi masquée"
   },
   "feat_ig_threads_label": {
     "message": "Masquer la promotion de Threads"
   },
   "feat_ig_threads_desc": {
-    "message": "Masque la bannière, l’entrée de la barre latérale et le lien de pied de page qui promeuvent l’application Threads."
+    "message": "Masque les invitations à utiliser l'application Threads (bannière, élément de la barre latérale et lien du pied de page)"
   },
   "feat_ig_vanity_label": {
     "message": "Masquer les compteurs de J’aime et d’abonnés"
   },
   "feat_ig_vanity_desc": {
-    "message": "Détecte les boutons numériques (virgules, k, M, etc.) dans <article> et les masque pour limiter la fatigue de la comparaison."
+    "message": "Masque les nombres tels que les mentions J'aime et les abonnés"
   },
   "feat_ig_blockVideos_label": {
     "message": "Bloquer les vidéos des publications"
   },
   "feat_ig_blockVideos_desc": {
-    "message": "Remplace les vidéos du fil par une miniature pour empêcher la lecture automatique."
+    "message": "Empêche la lecture des vidéos du fil ; « Lire cette vidéo » permet de les regarder une par une"
   },
   "feat_ig_comments_label": {
     "message": "Masquer les commentaires"
   },
   "feat_ig_comments_desc": {
-    "message": "Masque par CSS la liste des commentaires, le formulaire de saisie et le lien « Voir les N commentaires »."
+    "message": "Masque les commentaires, la zone de saisie et le lien « Voir tous les commentaires »"
   },
   "feat_ig_notes_label": {
     "message": "Masquer les Notes"
   },
   "feat_ig_notes_desc": {
-    "message": "Masque la ligne des Notes (courts messages d’état au-dessus des photos de profil) en haut de l’écran des messages privés."
+    "message": "Masque la ligne Notes (courts messages d'état au-dessus des photos de profil) en haut des messages privés"
   },
   "feat_ig_msgCounters_label": {
     "message": "Masquer le badge de messages privés non lus"
   },
   "feat_ig_msgCounters_desc": {
-    "message": "Masque le badge du nombre de messages privés non lus (pastille rouge numérotée) dans la navigation pour réduire la pression des notifications."
+    "message": "Masque le badge du nombre de messages privés non lus (cercle rouge avec un chiffre) dans la navigation"
   },
   "feat_ig_videoControls_label": {
     "message": "Afficher la barre de progression des vidéos"
   },
   "feat_ig_videoControls_desc": {
-    "message": "Affiche une barre de progression pour changer la position de la vidéo et permet d’utiliser Espace hors des champs de texte pour mettre en pause ou reprendre la lecture."
+    "message": "Affiche une barre de lecture sur les vidéos. Lorsqu'au moins la moitié d'une vidéo est visible et qu'aucun champ de texte ni bouton n'a le focus, la touche Space lance ou met en pause la lecture (Space ne fait alors plus défiler la page)"
   },
   "instagramVideoControlsAria": {
     "message": "Commandes de lecture vidéo"
@@ -1280,25 +1277,36 @@
     "message": "Afficher un bouton de téléchargement sur les images"
   },
   "feat_ig_imageDownload_desc": {
-    "message": "Superpose au survol un bouton de téléchargement en haut à gauche des photos de publications (fil / grille de profil / détail d’une publication). Choisit la plus grande variante de srcset."
+    "message": "Affiche un bouton d'enregistrement en haut à gauche d'une photo quand vous la survolez (ou y accédez au clavier). Enregistre dans la plus grande taille disponible"
   },
+  "instagramVideoControlsHint": { "message": "Space : lecture / pause" },
+  "imageDownloadFailed": { "message": "Impossible d'enregistrer l'image" },
+  "imageDownloadButtonNamed": { "message": "Télécharger l'image : $NAME$", "placeholders": {"name":{"content":"$1"}} },
+  "instagramBlockedLabel": { "message": "Vidéo bloquée par Vuora" },
+  "instagramBlockedPlay": { "message": "Lire cette vidéo" },
+  "instagramRedirectNotice": { "message": "Vuora a empêché l'ouverture de $TARGET$", "placeholders": {"target":{"content":"$1"}} },
+  "instagramRedirectNameReels": { "message": "Reels" },
+  "instagramRedirectNameExplore": { "message": "Explore" },
+  "instagramRedirectNameStories": { "message": "Stories" },
+  "instagramRedirectOpenOnce": { "message": "Ouvrir cette fois" },
+  "instagramRedirectDismiss": { "message": "Fermer" },
   "feat_tt_hideComments_label": {
     "message": "Masquer les commentaires"
   },
   "feat_tt_hideComments_desc": {
-    "message": "Masque par CSS le panneau des commentaires (la liste affichée à côté du lecteur), le bouton d’icône de commentaires et le nombre de commentaires."
+    "message": "Masque tout le panneau de droite des pages de vidéo (commentaires et « Pour toi »), ainsi que l'icône et le nombre de commentaires"
   },
   "feat_tt_hideSuggested_label": {
     "message": "Masquer les comptes suggérés"
   },
   "feat_tt_hideSuggested_desc": {
-    "message": "Masque par CSS la section « Comptes suggérés » insérée dans les fils Pour toi / Abonnements et les profils."
+    "message": "Masque « Comptes suggérés ». Sur les pages de vidéo, tout le panneau de droite (commentaires compris) est masqué"
   },
   "feat_tt_imageDownload_label": {
     "message": "Afficher un bouton de téléchargement sur les images"
   },
   "feat_tt_imageDownload_desc": {
-    "message": "Superpose au survol un bouton de téléchargement en haut à gauche des publications photo et des miniatures de vidéos."
+    "message": "Affiche un bouton d'enregistrement en haut à gauche d'une photo ou d'une miniature de vidéo quand vous la survolez (ou y accédez au clavier). Enregistre dans la plus grande taille disponible"
   },
   "categoryXExtra": {
     "message": "Extras"

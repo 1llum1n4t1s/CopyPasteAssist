@@ -350,13 +350,13 @@
     "message": "Limpeza do Instagram"
   },
   "instagramCleanerMasterDesc": {
-    "message": "Oculte elementos redundantes como Reels, Explorar e Stories com um só botão."
+    "message": "Ativa apenas os recursos que você escolher abaixo (todos vêm desativados por padrão)"
   },
   "tiktokCleanerMaster": {
     "message": "Limpeza do TikTok"
   },
   "tiktokCleanerMasterDesc": {
-    "message": "Oculte elementos redundantes como o painel de comentários e as contas sugeridas com um só botão."
+    "message": "Ativa apenas os recursos que você escolher abaixo (todos vêm desativados por padrão)"
   },
   "xCleanerMaster": {
     "message": "Limpeza do X"
@@ -366,8 +366,8 @@
   },
   "youtubeFeaturesHint": { "message": "Escolha os recursos do YouTube que quer usar. Só funcionam enquanto o interruptor acima estiver ativado." },
   "xFeaturesHint": { "message": "Escolha as partes do X que quer ocultar. Só funcionam enquanto o interruptor acima estiver ativado." },
-  "instagramFeaturesHint": { "message": "Escolha as partes do Instagram que quer ocultar. Só funcionam enquanto o interruptor acima estiver ativado." },
-  "tiktokFeaturesHint": { "message": "Escolha as partes do TikTok que quer ocultar. Só funcionam enquanto o interruptor acima estiver ativado." },
+  "instagramFeaturesHint": { "message": "Escolha o que ocultar no Instagram, o que impedir de abrir ou reproduzir e o que adicionar. Só funciona enquanto a chave acima estiver ligada. Em idiomas de exibição diferentes de japonês e inglês, alguns recursos podem não funcionar." },
+  "tiktokFeaturesHint": { "message": "Escolha o que ocultar no TikTok e o que adicionar. Só funciona enquanto a chave acima estiver ligada." },
   "featureIncludedIn": { "message": "Incluído em \"$PARENT$\"", "placeholders": {"parent":{"content":"$1"}} },
   "pickerActivateJp": {
     "message": "Escolher uma cor da tela"
@@ -725,12 +725,9 @@
   "tuneSubtabsAria": {
     "message": "Categorias de Ajustes"
   },
-  "categoryIgMain": {
-    "message": "Principal"
-  },
-  "categoryIgExtra": {
-    "message": "Extras"
-  },
+  "categoryIgHide": { "message": "Ocultar" },
+  "categoryIgBlock": { "message": "Impedir navegação e reprodução" },
+  "categoryIgTools": { "message": "Adicionar controles de vídeo e imagem" },
   "categoryTtMain": {
     "message": "Principal"
   },
@@ -1208,67 +1205,67 @@
     "message": "Remover Reels"
   },
   "feat_ig_reels_desc": {
-    "message": "Oculta o item Reels na barra lateral/navegação e redireciona à força as URLs /reels/ para o início."
+    "message": "Oculta o Reels na barra lateral e na navegação e leva você de volta ao início ao abrir o feed do Reels (/reels/). Reels individuais compartilhados continuam abrindo."
   },
   "feat_ig_explore_label": {
     "message": "Remover Explorar"
   },
   "feat_ig_explore_desc": {
-    "message": "Oculta o item Explorar na barra lateral/navegação e redireciona à força as URLs /explore/ para o início."
+    "message": "Oculta o Explore na barra lateral e na navegação e leva você de volta ao início ao abrir a página inicial do Explore (/explore/). As páginas de hashtags, locais e buscas continuam abrindo."
   },
   "feat_ig_stories_label": {
     "message": "Ocultar bandeja de Stories (início)"
   },
   "feat_ig_stories_desc": {
-    "message": "Oculta via CSS a bandeja de Stories (vídeos curtos que somem em 24 h) no topo do feed inicial."
+    "message": "Oculta a fila de stories no topo do início"
   },
   "feat_ig_storiesAll_label": {
     "message": "Redirecionar URLs de Stories para o início"
   },
   "feat_ig_storiesAll_desc": {
-    "message": "Redireciona qualquer acesso a /stories/ para o início (evita cliques acidentais em links compartilhados)."
+    "message": "Leva você de volta ao início ao tentar abrir stories (a página é recarregada). A fila de stories no topo do início também fica oculta"
   },
   "feat_ig_threads_label": {
     "message": "Ocultar divulgação do Threads"
   },
   "feat_ig_threads_desc": {
-    "message": "Oculta o banner, o item da barra lateral e o link no rodapé que divulgam o app Threads."
+    "message": "Oculta os convites para usar o app Threads (banner, item da barra lateral e link do rodapé)"
   },
   "feat_ig_vanity_label": {
     "message": "Ocultar contagens de curtidas e seguidores"
   },
   "feat_ig_vanity_desc": {
-    "message": "Detecta botões numéricos (vírgulas, k, M etc.) dentro de <article> e os oculta para reduzir o cansaço da comparação."
+    "message": "Oculta números como curtidas e seguidores"
   },
   "feat_ig_blockVideos_label": {
     "message": "Bloquear vídeos nas publicações"
   },
   "feat_ig_blockVideos_desc": {
-    "message": "Substitui os vídeos do feed por uma miniatura para impedir a reprodução automática."
+    "message": "Impede a reprodução dos vídeos do feed; com “Reproduzir este vídeo” você assiste a um por vez"
   },
   "feat_ig_comments_label": {
     "message": "Ocultar comentários"
   },
   "feat_ig_comments_desc": {
-    "message": "Oculta via CSS a lista de comentários, o formulário de entrada e o link \"Ver N comentários\"."
+    "message": "Oculta os comentários, a caixa de comentário e o link “Ver todos os comentários”"
   },
   "feat_ig_notes_label": {
     "message": "Ocultar Notas"
   },
   "feat_ig_notes_desc": {
-    "message": "Oculta a linha de Notas (mensagens curtas de status sobre as fotos de perfil) no topo da tela de mensagens diretas."
+    "message": "Oculta a linha de Notes (mensagens curtas de status acima das fotos de perfil) no topo das mensagens diretas"
   },
   "feat_ig_msgCounters_label": {
     "message": "Ocultar selo de mensagens não lidas"
   },
   "feat_ig_msgCounters_desc": {
-    "message": "Oculta o selo de contagem de mensagens diretas não lidas (círculo vermelho com número) na navegação para aliviar a pressão das notificações."
+    "message": "Oculta o selo com o número de mensagens diretas não lidas (círculo vermelho com um número) na navegação"
   },
   "feat_ig_videoControls_label": {
     "message": "Mostrar barra de progresso do vídeo"
   },
   "feat_ig_videoControls_desc": {
-    "message": "Mostra uma barra de progresso para mudar a posição do vídeo e permite usar a Barra de espaço fora de campos de texto para pausar ou retomar a reprodução."
+    "message": "Mostra uma barra de progresso nos vídeos. Quando pelo menos metade de um vídeo está visível e nenhum campo de texto ou botão está com o foco, a tecla Space reproduz ou pausa o vídeo (nesse período, Space não rola a página)"
   },
   "instagramVideoControlsAria": {
     "message": "Controles de reprodução do vídeo"
@@ -1280,25 +1277,36 @@
     "message": "Mostrar botão de download nas imagens"
   },
   "feat_ig_imageDownload_desc": {
-    "message": "Sobrepõe um botão de download no canto superior esquerdo das fotos das publicações (feed / grade do perfil / detalhe da publicação) ao passar o mouse. Escolhe a maior variante do srcset."
+    "message": "Mostra um botão de salvar no canto superior esquerdo de uma foto ao passar o mouse sobre ela (ou ao chegar nela pelo teclado). Salva no maior tamanho disponível"
   },
+  "instagramVideoControlsHint": { "message": "Space: reproduzir / pausar" },
+  "imageDownloadFailed": { "message": "Não foi possível salvar a imagem" },
+  "imageDownloadButtonNamed": { "message": "Baixar imagem: $NAME$", "placeholders": {"name":{"content":"$1"}} },
+  "instagramBlockedLabel": { "message": "Vídeo bloqueado pelo Vuora" },
+  "instagramBlockedPlay": { "message": "Reproduzir este vídeo" },
+  "instagramRedirectNotice": { "message": "O Vuora impediu a abertura de $TARGET$", "placeholders": {"target":{"content":"$1"}} },
+  "instagramRedirectNameReels": { "message": "Reels" },
+  "instagramRedirectNameExplore": { "message": "Explore" },
+  "instagramRedirectNameStories": { "message": "Stories" },
+  "instagramRedirectOpenOnce": { "message": "Abrir desta vez" },
+  "instagramRedirectDismiss": { "message": "Fechar" },
   "feat_tt_hideComments_label": {
     "message": "Ocultar comentários"
   },
   "feat_tt_hideComments_desc": {
-    "message": "Oculta via CSS o painel de comentários (a lista exibida ao lado do player), o botão de comentários e a contagem de comentários."
+    "message": "Oculta todo o painel direito das páginas de vídeo (comentários e “Para você”), além do ícone e da contagem de comentários"
   },
   "feat_tt_hideSuggested_label": {
     "message": "Ocultar contas sugeridas"
   },
   "feat_tt_hideSuggested_desc": {
-    "message": "Oculta via CSS a seção \"Contas sugeridas\" inserida nos feeds Para você / Seguindo e nos perfis."
+    "message": "Oculta “Contas sugeridas”. Nas páginas de vídeo, todo o painel direito (inclusive os comentários) fica oculto"
   },
   "feat_tt_imageDownload_label": {
     "message": "Mostrar botão de download nas imagens"
   },
   "feat_tt_imageDownload_desc": {
-    "message": "Sobrepõe um botão de download no canto superior esquerdo das publicações de fotos e das miniaturas de vídeo ao passar o mouse."
+    "message": "Mostra um botão de salvar no canto superior esquerdo de uma foto ou miniatura de vídeo ao passar o mouse sobre ela (ou ao chegar nela pelo teclado). Salva no maior tamanho disponível"
   },
   "categoryXExtra": {
     "message": "Extras"

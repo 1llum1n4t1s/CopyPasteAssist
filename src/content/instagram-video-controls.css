@@ -19,10 +19,35 @@ html .__cpa-ig-video-control {
   font: 600 12px/1.2 system-ui, sans-serif;
   pointer-events: auto;
   opacity: 0.94;
+  transition: opacity 0.2s ease;
 }
 
 html .__cpa-ig-video-control[hidden] {
   display: none !important;
+}
+
+/* 再生中に操作がない間は、下端のキャプション・字幕を覆わないよう薄くする。hover / focus では完全表示に戻す。 */
+html .__cpa-ig-video-control.__cpa-ig-video-control-idle {
+  opacity: 0;
+}
+
+html .__cpa-ig-video-control.__cpa-ig-video-control-idle:hover,
+html .__cpa-ig-video-control.__cpa-ig-video-control-idle:focus-within {
+  opacity: 0.94;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .__cpa-ig-video-control {
+    transition: none;
+  }
+}
+
+/* 明暗どちらの動画の上でも見えるよう、白い実線の外側へ暗いリングを重ねる二重リングにする。 */
+html .__cpa-ig-video-control input[type="range"]:focus-visible,
+html .__cpa-ig-video-control:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgb(0 0 0 / 90%);
 }
 
 html .__cpa-ig-video-control input[type="range"] {

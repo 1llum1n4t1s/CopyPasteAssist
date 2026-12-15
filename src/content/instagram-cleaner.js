@@ -55,7 +55,35 @@
   const I18N_WATCHDOG_SELECTORS = Object.freeze({
     reels: 'a[href="/reels/"], a[href^="/reels/"], [aria-label="Reels"], [aria-label="リール"]',
     explore: 'a[href="/explore/"], a[href^="/explore/"], [aria-label="Explore"], [aria-label="発見"]',
+    threads: 'a[href*="threads.net"], a[href*="threads.com"], [aria-label="Threads"], [aria-label="スレッド"]',
   });
+
+  // ---------- 外部状態（sessionStorage / i18n） ----------
+  const NOTICE_CLASS = InstagramCleaner.REDIRECT_NOTICE_CLASS;
+  const NOTICE_AUTO_CLOSE_MS = 12000;
+  /** @type {HTMLElement|null} 表示中のリダイレクト通知 */
+  let noticeEl = null;
+  let noticeFeature = null;
+  /** @type {number|null} 通知の自動クローズタイマー */
+  let noticeTimer = null;
+
+  function readSession(key) {
+    try { return window.sessionStorage.getItem(key); } catch { return null; }
+  }
+  function writeSession(key, value) {
+    try { window.sessionStorage.setItem(key, value); } catch {}
+  }
+  function removeSession(key) {
+    try { window.sessionStorage.removeItem(key); } catch {}
+  }
+  /** i18n 文言の取得。取得できない（context 失効・キー未定義）ときは英語の fallback を使う。 */
+  function msg(key, fallback, substitution) {
+    try {
+      return chrome.i18n?.getMessage(key, substitution) || fallback;
+    } catch {
+      return fallback;
+    }
+  }
   /** @type {number|null} React 遅延 hydrate を待つ 1.5s 遅延チェック用タイマー */
   let i18nWatchdogTimer = null;
 
@@ -83,6 +111,8 @@
     applyBodyClasses();
     if (!f("comments")) clearPublicCommentContainers();
     syncBlockVideoPlaybackGuard();
+    if (!f("blockVideos")) clearBlockedVideoUi();
+    syncRedirectNotice();
     if (active) {
       if (hasSweepFeature()) startDomSweep();
       else stopDomSweep();
@@ -141,7 +171,7 @@
   const DOM_SWEEP_FALLBACK_MS = 5000;
 
   function hasSweepFeature() {
-    return f("blockVideos") || f("vanity") || f("comments");
+    return f("blockVideos") || f("vanity") || f("comments") || f("msgCounters");
   }
 
   function markDomSweepDirty() {
@@ -201,28 +231,118 @@
     if (document.hidden) return;
     // 全 sweep 機能 OFF なら document-wide querySelectorAll をすべてスキップする。
     // Instagram フィードは記事 50 件 × 各 ~2000 ノードにもなるため、機能OFF時は走査しない。
-    if (!f("blockVideos") && !f("vanity") && !f("comments")) return;
+    if (!hasSweepFeature()) return;
     if (f("blockVideos")) markArticlesContainingVideo();
     if (f("vanity")) markCounterButtons();
     if (f("comments")) markCommentElements();
+    if (f("msgCounters")) markMessageBadges();
   }
 
   /**
    * `<article>` 内の `<video>` を停止し、親 `<article>` にマーカークラスを付与する。
-   * 動画自体の隠蔽は CSS 側の `video { display: none }` に任せる。マーカーが付いた article は
-   * CSS で再生・音声トグルを非表示にし、サムネ部分にプレースホルダーを描画する。
+   * 動画自体の隠蔽は CSS 側の `video { display: none }` に任せ、動画の枠には置き換え表示
+   * （ラベルと「この動画を再生」ボタン）を挿入する。解除済み（ALLOW クラス付き）の記事は触らない。
    */
   function markArticlesContainingVideo() {
     try {
       document
         .querySelectorAll("article video")
         .forEach((video) => {
+          const article = video.closest("article");
+          if (article) article.classList.add(InstagramCleaner.ARTICLE_VIDEO_CLASS);
+          if (isArticleAllowed(video)) return;
           pauseBlockedVideo(video);
-          video.closest("article")?.classList.add(InstagramCleaner.ARTICLE_VIDEO_CLASS);
+          if (article) ensureBlockedNote(video, article);
         });
     } catch {
       // 一部 SubFrame で querySelector が例外を投げるケースをサイレントスキップ
     }
+  }
+
+  /** 利用者が「この動画を再生」で解除した記事の動画か。 */
+  function isArticleAllowed(video) {
+    return video.closest("article")?.classList.contains(InstagramCleaner.ARTICLE_ALLOW_CLASS) === true;
+  }
+
+  /** 動画の隣（再生領域のコンテナ内）へ置き換え表示を 1 つだけ挿入する。 */
+  function ensureBlockedNote(video, article) {
+    if (!video.parentElement) return;
+    if (video.nextElementSibling?.classList.contains(InstagramCleaner.BLOCKED_NOTE_CLASS)) return;
+    const note = document.createElement("div");
+    note.className = InstagramCleaner.BLOCKED_NOTE_CLASS;
+    const label = document.createElement("span");
+    label.className = InstagramCleaner.BLOCKED_NOTE_CLASS + "-label";
+    label.textContent = msg("instagramBlockedLabel", "Video blocked by Vuora");
+    const play = document.createElement("button");
+    play.setAttribute("type", "button");
+    play.className = InstagramCleaner.BLOCKED_NOTE_CLASS + "-btn";
+    play.textContent = msg("instagramBlockedPlay", "Play this video");
+    play.addEventListener("click", (event) => {
+      // Instagram 側の再生トグルへ伝えない。
+      event.preventDefault?.();
+      event.stopPropagation?.();
+      allowArticleVideo(article, video);
+    });
+    note.append(label, play);
+    // 枠の高さが aspect-ratio などで決まる投稿では、枠いっぱいに広げて下側へ枠の背景を見せない。
+    try {
+      const frameHeight = video.parentElement.getBoundingClientRect?.().height;
+      if (Number.isFinite(frameHeight) && frameHeight > 200) {
+        note.style.minHeight = Math.round(Math.min(frameHeight, 1200)) + "px";
+      }
+    } catch {
+      // 高さが取れなければ CSS の既定（200px）のままにする
+    }
+    video.insertAdjacentElement("afterend", note);
+  }
+
+  /** その記事だけ動画ブロックを解除し、置き換え表示を外して再生を試みる。 */
+  function allowArticleVideo(article, video) {
+    article.classList.add(InstagramCleaner.ARTICLE_ALLOW_CLASS);
+    article.querySelectorAll("." + InstagramCleaner.BLOCKED_NOTE_CLASS).forEach((note) => note.remove());
+    try {
+      const played = video.play();
+      if (played && typeof played.catch === "function") played.catch(() => {});
+    } catch {}
+  }
+
+  /** blockVideos が無効になったとき、置き換え表示・解除印・記事マーカーをすべて撤去する。 */
+  function clearBlockedVideoUi() {
+    try {
+      const cls = InstagramCleaner;
+      document
+        .querySelectorAll(`:is(.${cls.BLOCKED_NOTE_CLASS}, .${cls.ARTICLE_ALLOW_CLASS}, .${cls.ARTICLE_VIDEO_CLASS})`)
+        .forEach((el) => {
+          if (el.classList.contains(cls.BLOCKED_NOTE_CLASS)) {
+            el.remove();
+            return;
+          }
+          el.classList.remove(cls.ARTICLE_ALLOW_CLASS);
+          el.classList.remove(cls.ARTICLE_VIDEO_CLASS);
+        });
+    } catch {}
+  }
+
+  /**
+   * DM 入口リンク内の未読数バッジ（数字だけのテキスト）にマーカーを付ける。
+   * aria-label の言語に依存しない構造判定。アイコン（svg）を含む親までは広げない。
+   */
+  function markMessageBadges() {
+    try {
+      document
+        .querySelectorAll('a[href="/direct/inbox/"] *:not(.' + InstagramCleaner.MSG_BADGE_CLASS + ")")
+        .forEach((el) => {
+          if (el.children.length > 0 || !InstagramCleaner.isMessageBadgeText(el.textContent)) return;
+          const link = el.closest("a");
+          let target = el;
+          const text = el.textContent.trim();
+          while (
+            target.parentElement && target.parentElement !== link &&
+            target.parentElement.textContent.trim() === text && !target.parentElement.querySelector("svg")
+          ) target = target.parentElement;
+          target.classList.add(InstagramCleaner.MSG_BADGE_CLASS);
+        });
+    } catch {}
   }
 
   /** CSS で隠した動画がバックグラウンド再生を続けないよう、blockVideos ON 中は即座に停止する。 */
@@ -235,6 +355,7 @@
   function onBlockedVideoPlay(event) {
     const video = event.target;
     if (!f("blockVideos") || video?.localName !== "video" || !video.closest("article")) return;
+    if (isArticleAllowed(video)) return;
     pauseBlockedVideo(video);
   }
 
@@ -348,6 +469,11 @@
       document
         .querySelectorAll("article a:not(." + InstagramCleaner.COMMENT_VIEW_CLASS + ")")
         .forEach((a) => {
+          // コメント一覧ページへのリンクは言語に依存せず href で判定できる（アイコンだけのリンクも含む）。
+          if (/^\/(?:[\w.]{1,30}\/)?(?:p|reels?|tv)\/[^/?#]+\/comments\/?$/i.test(a.getAttribute("href") ?? "")) {
+            a.classList.add(InstagramCleaner.COMMENT_VIEW_CLASS);
+            return;
+          }
           // 画像/動画ラッパなど子要素が多い <a> は除外（leaf-text な link のみ）
           if (a.children.length > 3) return;
           const text = (a.textContent ?? "").trim();
@@ -623,13 +749,17 @@
     // visibility 復帰時は visibilitychange リスナーで即時再評価する。
     if (document.hidden) return;
     const path = location.pathname;
-    let shouldRedirect = false;
     // ⚠️ MUST SYNC with `src/content/instagram-early.js` の REELS_RE / EXPLORE_RE / STORIES_RE:
-    // document_start と document_idle の両経路で同じ URL 判定をする必要がある。
-    if (f("reels") && /^\/reels?(\/|$)/i.test(path)) shouldRedirect = true;
-    else if (f("explore") && /^\/explore(\/|$)/i.test(path)) shouldRedirect = true;
-    else if (f("storiesAll") && /^\/stories(\/|$)/i.test(path)) shouldRedirect = true;
-    if (!shouldRedirect) return;
+    // document_start と document_idle の両経路で同じ URL 判定（InstagramCleaner.redirectFeatureForPath）をする。
+    const feature = InstagramCleaner.redirectFeatureForPath(path);
+    if (!feature || !f(feature)) return;
+    // 「今回だけ開く」で許可された間は、その機能のリダイレクトを行わない（ループ防止）。
+    if (InstagramCleaner.isRedirectAllowed(readSession(InstagramCleaner.REDIRECT_ALLOW_KEY), feature, Date.now())) return;
+    // 着地後に理由を通知するため、飛ばす直前に機能名と元のパスだけを保存する。
+    writeSession(
+      InstagramCleaner.REDIRECT_FLAG_KEY,
+      InstagramCleaner.buildRedirectFlag(feature, path, Date.now())
+    );
     // instagram-early.js (document_start redirect) と同じく `replace` を使う。
     // `assign` だと history に残り、ユーザーが「戻る」ボタンで Reels に戻った瞬間に
     // Instagram の重い React bundle が再 freeze する経路がある (/rere レビュー B1-D2 指摘)。
@@ -639,6 +769,85 @@
       window.location.href = "/";
     }
   }
+
+  // ---------- リダイレクト通知 ----------
+  /** 通知を撤去しタイマーを止める（挿入 DOM を残さない）。 */
+  function removeRedirectNotice() {
+    if (noticeTimer !== null) {
+      clearTimeout(noticeTimer);
+      noticeTimer = null;
+    }
+    if (noticeEl) {
+      try { noticeEl.remove(); } catch {}
+      noticeEl = null;
+    }
+    noticeFeature = null;
+  }
+
+  function restartNoticeTimer() {
+    if (noticeTimer !== null) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(removeRedirectNotice, NOTICE_AUTO_CLOSE_MS);
+  }
+
+  /** 設定変更のたびに呼ぶ。無効なら撤去し、有効で未表示ならホーム着地後の通知を 1 回だけ出す。 */
+  function syncRedirectNotice() {
+    if (!active || !chrome.runtime?.id || (noticeFeature && !f(noticeFeature))) {
+      removeRedirectNotice();
+      return;
+    }
+    if (noticeEl || !document.body) return;
+    // リダイレクト対象のページ自体（許可中など）には出さない。
+    if (InstagramCleaner.redirectFeatureForPath(location.pathname)) return;
+    const flag = InstagramCleaner.parseRedirectFlag(readSession(InstagramCleaner.REDIRECT_FLAG_KEY), Date.now());
+    if (!flag || !f(flag.feature)) return;
+    removeSession(InstagramCleaner.REDIRECT_FLAG_KEY);
+    showRedirectNotice(flag.feature, flag.path);
+  }
+
+  function showRedirectNotice(feature, path) {
+    const names = {
+      reels: msg("instagramRedirectNameReels", "Reels"),
+      explore: msg("instagramRedirectNameExplore", "Explore"),
+      storiesAll: msg("instagramRedirectNameStories", "Stories"),
+    };
+    const name = names[feature];
+    const root = document.createElement("div");
+    root.className = NOTICE_CLASS;
+    const status = document.createElement("div");
+    status.setAttribute("role", "status");
+    status.className = NOTICE_CLASS + "-text";
+    status.textContent = msg("instagramRedirectNotice", `Vuora kept ${name} from opening`, name);
+    const open = document.createElement("button");
+    open.setAttribute("type", "button");
+    open.className = NOTICE_CLASS + "-btn";
+    open.textContent = msg("instagramRedirectOpenOnce", "Open this time");
+    open.addEventListener("click", () => {
+      writeSession(
+        InstagramCleaner.REDIRECT_ALLOW_KEY,
+        InstagramCleaner.addRedirectAllow(readSession(InstagramCleaner.REDIRECT_ALLOW_KEY), feature, Date.now())
+      );
+      removeRedirectNotice();
+      try { window.location.assign(path); } catch {}
+    });
+    const close = document.createElement("button");
+    close.setAttribute("type", "button");
+    close.className = NOTICE_CLASS + "-btn";
+    close.textContent = msg("instagramRedirectDismiss", "Close");
+    close.addEventListener("click", removeRedirectNotice);
+    // ホバー・フォーカス中は自動で閉じない。
+    root.addEventListener("mouseenter", () => { if (noticeTimer !== null) { clearTimeout(noticeTimer); noticeTimer = null; } });
+    root.addEventListener("focusin", () => { if (noticeTimer !== null) { clearTimeout(noticeTimer); noticeTimer = null; } });
+    root.addEventListener("mouseleave", restartNoticeTimer);
+    root.addEventListener("focusout", restartNoticeTimer);
+    root.append(status, open, close);
+    // ホストの React が再描画で消さないよう body 直下に置く。
+    document.body.append(root);
+    noticeEl = root;
+    noticeFeature = feature;
+    restartNoticeTimer();
+  }
+
+  window.addEventListener("pagehide", removeRedirectNotice);
 
   // 非表示タブから復帰したら URL と dirty DOM を即時再評価する。
   document.addEventListener("visibilitychange", () => {
@@ -664,6 +873,7 @@
         InstagramCleaner.COMMENT_INPUT_CLASS,
         InstagramCleaner.COMMENT_VIEW_CLASS,
         InstagramCleaner.COMMENT_LIST_CLASS,
+        InstagramCleaner.MSG_BADGE_CLASS,
       ];
       // P3-#25: 5 回の document.querySelectorAll を `:is(...)` で 1 回に統合。
       // 1 要素が複数マーカーを持つ可能性は低いが、念のため for ループで全クラスを試行する。

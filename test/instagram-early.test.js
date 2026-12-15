@@ -18,7 +18,7 @@ const ENABLED = { instagramCleanerEnabled: true, instagramCleanerFeatures: { com
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
-const createEnv = ({ pathname = "/", top = true, guard = false, runtimeId = "extension-id" } = {}) => {
+const createEnv = ({ pathname = "/", top = true, guard = false, runtimeId = "extension-id", initialSession = {} } = {}) => {
   const document = createDocument();
   const window = {};
   window.top = top ? window : {};
@@ -29,6 +29,11 @@ const createEnv = ({ pathname = "/", top = true, guard = false, runtimeId = "ext
     pathname,
     replace: (value) => redirects.push(value),
     set href(value) { hrefs.push(value); },
+  };
+  const session = new Map(Object.entries(initialSession));
+  const sessionStorage = {
+    getItem: (key) => (session.has(key) ? session.get(key) : null),
+    setItem: (key, value) => session.set(key, String(value)),
   };
   const changeListeners = [];
   const removedListeners = [];
@@ -46,12 +51,12 @@ const createEnv = ({ pathname = "/", top = true, guard = false, runtimeId = "ext
   const observers = [];
   const setups = [];
   loadContentScript("instagram-early.js", {
-    window, document, chrome, location,
+    window, document, chrome, location, sessionStorage,
     MutationObserver: createObserverClass(observers),
     __cpaEarlyFramework: { setup: (config) => setups.push(config) },
   });
   return {
-    document, window, chrome, redirects, hrefs, setups, observers, location, removedListeners,
+    document, window, chrome, redirects, hrefs, setups, observers, location, removedListeners, session,
     root: document.documentElement,
     observer: observers[0],
     evaluate: (stored) => setups[0].onEvaluate(stored),
@@ -111,7 +116,7 @@ describe("redirect at document start", () => {
   });
 
   for (const [pathname, key] of [
-    ["/reels/SC/", "reels"], ["/reel/SC/", "reels"], ["/reels", "reels"],
+    ["/reels/", "reels"], ["/reels", "reels"],
     ["/explore/", "explore"], ["/explore", "explore"],
     ["/stories/a/1/", "storiesAll"], ["/stories", "storiesAll"],
   ]) {
@@ -121,81 +126,126 @@ describe("redirect at document start", () => {
     });
   }
 
+  for (const pathname of ["/reels/SC/", "/reel/SC/", "/explore/tags/cat/", "/explore/locations/1/x/", "/explore/search/"]) {
+    it(`${pathname} is not redirected`, async () => {
+      const env = createEnv({ pathname });
+      assert.deepStrictEqual([env.removedListeners.length, env.redirects], [0, []]);
+    });
+  }
+
+  it("the redirect saves the feature, the path and the time for the notice", async () => {
+    const before = Date.now();
+    const env = await settled("/stories/a/1/", ENABLED);
+    const flag = JSON.parse(env.session.get("__cpaIgRedirect"));
+    assert.deepStrictEqual([flag.feature, flag.path, flag.time >= before], ["storiesAll", "/stories/a/1/", true]);
+  });
+
+  it("an allowance that is still valid skips the redirect", async () => {
+    const env = createEnv({ pathname: "/reels/", initialSession: { __cpaIgRedirectAllow: JSON.stringify({ reels: Date.now() + 60000 }) } });
+    await env.stored(ENABLED);
+    assert.deepStrictEqual([env.redirects, env.removedListeners.length], [[], 0]);
+  });
+
+  it("an expired allowance redirects again", async () => {
+    const env = createEnv({ pathname: "/reels/", initialSession: { __cpaIgRedirectAllow: JSON.stringify({ reels: Date.now() - 1 }) } });
+    await env.stored(ENABLED);
+    assert.deepStrictEqual(env.redirects, ["/"]);
+  });
+
+  it("an allowance for another feature does not skip the redirect", async () => {
+    const env = createEnv({ pathname: "/reels/", initialSession: { __cpaIgRedirectAllow: JSON.stringify({ explore: Date.now() + 60000 }) } });
+    await env.stored(ENABLED);
+    assert.deepStrictEqual(env.redirects, ["/"]);
+  });
+
+  it("a broken allowance redirects", async () => {
+    const env = createEnv({ pathname: "/reels/", initialSession: { __cpaIgRedirectAllow: "{" } });
+    await env.stored(ENABLED);
+    assert.deepStrictEqual(env.redirects, ["/"]);
+  });
+
+  it("session storage that throws still redirects", async () => {
+    const env = createEnv({ pathname: "/reels/" });
+    env.session.set = () => { throw new Error("quota"); };
+    await env.stored(ENABLED);
+    assert.deepStrictEqual(env.redirects, ["/"]);
+  });
+
   it("the master OFF", async () => {
-    const env = await settled("/reels/SC/", { instagramCleanerEnabled: false, instagramCleanerFeatures: { reels: true } });
+    const env = await settled("/reels/", { instagramCleanerEnabled: false, instagramCleanerFeatures: { reels: true } });
     assert.deepStrictEqual(env.redirects, []);
   });
 
   it("no stored features", async () => {
-    const env = await settled("/reels/SC/", { instagramCleanerEnabled: true });
+    const env = await settled("/reels/", { instagramCleanerEnabled: true });
     assert.deepStrictEqual(env.redirects, []);
   });
 
   it("stored features that are not an object", async () => {
-    const env = await settled("/reels/SC/", { instagramCleanerEnabled: true, instagramCleanerFeatures: "reels" });
+    const env = await settled("/reels/", { instagramCleanerEnabled: true, instagramCleanerFeatures: "reels" });
     assert.deepStrictEqual(env.redirects, []);
   });
 
   it("another feature ON on the reels page", async () => {
-    const env = await settled("/reels/SC/", { instagramCleanerEnabled: true, instagramCleanerFeatures: { explore: true } });
+    const env = await settled("/reels/", { instagramCleanerEnabled: true, instagramCleanerFeatures: { explore: true } });
     assert.deepStrictEqual(env.redirects, []);
   });
 
   it("a context that became invalid before the answer", async () => {
-    const env = createEnv({ pathname: "/reels/SC/" });
+    const env = createEnv({ pathname: "/reels/" });
     env.chrome.runtime.id = undefined;
     await env.stored(ENABLED);
     assert.deepStrictEqual(env.redirects, []);
   });
 
   it("a change to OFF that arrives before the answer", async () => {
-    const env = createEnv({ pathname: "/reels/SC/" });
+    const env = createEnv({ pathname: "/reels/" });
     env.change({ instagramCleanerEnabled: { newValue: false } });
     await env.stored(ENABLED);
     assert.deepStrictEqual(env.redirects, []);
   });
 
   it("a change that removes the feature before the answer", async () => {
-    const env = createEnv({ pathname: "/reels/SC/" });
+    const env = createEnv({ pathname: "/reels/" });
     env.change({ instagramCleanerFeatures: { newValue: { reels: false } } });
     await env.stored(ENABLED);
     assert.deepStrictEqual(env.redirects, []);
   });
 
   it("a change in another storage area is ignored", async () => {
-    const env = createEnv({ pathname: "/reels/SC/" });
+    const env = createEnv({ pathname: "/reels/" });
     env.change({ instagramCleanerEnabled: { newValue: false } }, "sync");
     await env.stored(ENABLED);
     assert.deepStrictEqual(env.redirects, ["/"]);
   });
 
   it("a change that is unrelated to Instagram is ignored", async () => {
-    const env = createEnv({ pathname: "/reels/SC/" });
+    const env = createEnv({ pathname: "/reels/" });
     env.change({ somethingElse: { newValue: false } });
     await env.stored(ENABLED);
     assert.deepStrictEqual(env.redirects, ["/"]);
   });
 
   it("replace that throws falls back to the href", async () => {
-    const env = createEnv({ pathname: "/reels/SC/" });
+    const env = createEnv({ pathname: "/reels/" });
     env.location.replace = () => { throw new Error("blocked"); };
     await env.stored(ENABLED);
     assert.deepStrictEqual(env.hrefs, ["/"]);
   });
 
   it("a storage read that fails redirects nothing", async () => {
-    const env = createEnv({ pathname: "/reels/SC/" });
+    const env = createEnv({ pathname: "/reels/" });
     await env.failStorage();
     assert.deepStrictEqual(env.redirects, []);
   });
 
   it("the change listener is removed after the answer", async () => {
-    const env = await settled("/reels/SC/", ENABLED);
+    const env = await settled("/reels/", ENABLED);
     assert.equal(env.removedListeners.length, 1);
   });
 
   it("the change listener is removed after a failed read", async () => {
-    const env = createEnv({ pathname: "/reels/SC/" });
+    const env = createEnv({ pathname: "/reels/" });
     await env.failStorage();
     assert.equal(env.removedListeners.length, 1);
   });

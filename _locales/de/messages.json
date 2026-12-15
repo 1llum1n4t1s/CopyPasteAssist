@@ -350,13 +350,13 @@
     "message": "Instagram-Aufräumer"
   },
   "instagramCleanerMasterDesc": {
-    "message": "Überflüssige Oberfläche wie Reels, Entdecken und Stories mit einem Schalter ausblenden."
+    "message": "Schaltet nur die unten ausgewählten Funktionen ein (standardmäßig sind alle aus)"
   },
   "tiktokCleanerMaster": {
     "message": "TikTok-Aufräumer"
   },
   "tiktokCleanerMasterDesc": {
-    "message": "Überflüssige Oberfläche wie Kommentarbereich und vorgeschlagene Konten mit einem Schalter ausblenden."
+    "message": "Schaltet nur die unten ausgewählten Funktionen ein (standardmäßig sind alle aus)"
   },
   "xCleanerMaster": {
     "message": "X-Aufräumer"
@@ -366,8 +366,8 @@
   },
   "youtubeFeaturesHint": { "message": "Wählen Sie die gewünschten YouTube-Funktionen. Sie wirken nur bei eingeschaltetem Schalter oben." },
   "xFeaturesHint": { "message": "Wählen Sie, welche Teile von X ausgeblendet werden. Sie wirken nur bei eingeschaltetem Schalter oben." },
-  "instagramFeaturesHint": { "message": "Wählen Sie, welche Teile von Instagram ausgeblendet werden. Sie wirken nur bei eingeschaltetem Schalter oben." },
-  "tiktokFeaturesHint": { "message": "Wählen Sie, welche Teile von TikTok ausgeblendet werden. Sie wirken nur bei eingeschaltetem Schalter oben." },
+  "instagramFeaturesHint": { "message": "Wählen Sie, was auf Instagram ausgeblendet, nicht geöffnet oder nicht abgespielt wird und was hinzukommt. Wirkt nur bei eingeschaltetem Schalter oben. In anderen Anzeigesprachen als Japanisch und Englisch funktionieren manche Funktionen möglicherweise nicht." },
+  "tiktokFeaturesHint": { "message": "Wählen Sie, was auf TikTok ausgeblendet wird und was hinzukommt. Wirkt nur bei eingeschaltetem Schalter oben." },
   "featureIncludedIn": { "message": "Enthalten in „$PARENT$“", "placeholders": {"parent":{"content":"$1"}} },
   "pickerActivateJp": {
     "message": "Farbe vom Bildschirm wählen"
@@ -725,12 +725,9 @@
   "tuneSubtabsAria": {
     "message": "Kategorien von Anpassen"
   },
-  "categoryIgMain": {
-    "message": "Haupt"
-  },
-  "categoryIgExtra": {
-    "message": "Extras"
-  },
+  "categoryIgHide": { "message": "Ausblenden" },
+  "categoryIgBlock": { "message": "Navigation und Wiedergabe stoppen" },
+  "categoryIgTools": { "message": "Video- und Bildfunktionen hinzufügen" },
   "categoryTtMain": {
     "message": "Haupt"
   },
@@ -1208,67 +1205,67 @@
     "message": "Reels entfernen"
   },
   "feat_ig_reels_desc": {
-    "message": "Den Reels-Eintrag in Seitenleiste/Navigation ausblenden und /reels/-URLs zwangsweise auf die Startseite umleiten."
+    "message": "Blendet Reels in Seitenleiste und Navigation aus und führt Sie zur Startseite zurück, wenn Sie den Reels-Feed (/reels/) öffnen. Einzelne geteilte Reels lassen sich weiterhin öffnen."
   },
   "feat_ig_explore_label": {
     "message": "Entdecken entfernen"
   },
   "feat_ig_explore_desc": {
-    "message": "Den Eintrag „Entdecken“ in Seitenleiste/Navigation ausblenden und /explore/-URLs zwangsweise auf die Startseite umleiten."
+    "message": "Blendet Explore in Seitenleiste und Navigation aus und führt Sie zur Startseite zurück, wenn Sie die Explore-Startseite (/explore/) öffnen. Hashtag-, Orts- und Suchseiten lassen sich weiterhin öffnen."
   },
   "feat_ig_stories_label": {
     "message": "Stories-Leiste ausblenden (Startseite)"
   },
   "feat_ig_stories_desc": {
-    "message": "Die Stories-Leiste (nach 24 Std. verschwindende Kurzvideos) oben im Startseiten-Feed per CSS ausblenden."
+    "message": "Blendet die Stories-Leiste oben auf der Startseite aus"
   },
   "feat_ig_storiesAll_label": {
     "message": "Stories-URLs auf Startseite umleiten"
   },
   "feat_ig_storiesAll_desc": {
-    "message": "Jeden Aufruf von /stories/ auf die Startseite umleiten (verhindert versehentliche Klicks auf geteilte Links)."
+    "message": "Führt Sie zur Startseite zurück, wenn Sie versuchen, Stories zu öffnen (die Seite wird neu geladen). Die Stories-Leiste oben auf der Startseite wird ebenfalls ausgeblendet"
   },
   "feat_ig_threads_label": {
     "message": "Threads-Werbung ausblenden"
   },
   "feat_ig_threads_desc": {
-    "message": "Banner, Seitenleisteneintrag und Fußzeilenlink zur Threads-App ausblenden."
+    "message": "Blendet die Hinweise auf die Threads-App aus (Banner, Eintrag in der Seitenleiste und Link in der Fußzeile)"
   },
   "feat_ig_vanity_label": {
     "message": "Anzahl von Likes und Followern ausblenden"
   },
   "feat_ig_vanity_desc": {
-    "message": "Numerische Buttons (Kommas, k, M usw.) in <article> erkennen und ausblenden, um Vergleichsstress zu verringern."
+    "message": "Blendet Zahlen wie Like- und Follower-Anzahlen aus"
   },
   "feat_ig_blockVideos_label": {
     "message": "Videos in Beiträgen blockieren"
   },
   "feat_ig_blockVideos_desc": {
-    "message": "Videos im Feed durch ein Vorschaubild ersetzen, um Autoplay zu verhindern."
+    "message": "Spielt Videos im Feed nicht ab; über „Dieses Video abspielen“ sehen Sie sie einzeln an"
   },
   "feat_ig_comments_label": {
     "message": "Kommentare ausblenden"
   },
   "feat_ig_comments_desc": {
-    "message": "Kommentarliste, Eingabeformular und Link „N Kommentare ansehen“ per CSS ausblenden."
+    "message": "Blendet die Kommentare, das Kommentarfeld und den Link „Alle Kommentare ansehen“ aus"
   },
   "feat_ig_notes_label": {
     "message": "Notizen ausblenden"
   },
   "feat_ig_notes_desc": {
-    "message": "Die Notizen-Zeile (kurze Statusnachrichten über Profilbildern) oben im DM-Bereich ausblenden."
+    "message": "Blendet die Notes-Zeile (kurze Statusmeldungen über den Profilbildern) oben im DM-Bereich aus"
   },
   "feat_ig_msgCounters_label": {
     "message": "Badge für ungelesene DMs ausblenden"
   },
   "feat_ig_msgCounters_desc": {
-    "message": "Das Badge mit der Zahl ungelesener DMs (roter Kreis mit Ziffer) in der Navigation ausblenden, um den Benachrichtigungsdruck zu senken."
+    "message": "Blendet das Badge mit der Anzahl ungelesener DMs (roter Kreis mit Zahl) in der Navigation aus"
   },
   "feat_ig_videoControls_label": {
     "message": "Videofortschrittsleiste anzeigen"
   },
   "feat_ig_videoControls_desc": {
-    "message": "Eine Leiste zum Ändern der Videoposition anzeigen und außerhalb von Textfeldern mit der Leertaste die Wiedergabe pausieren oder fortsetzen."
+    "message": "Zeigt eine Suchleiste auf Videos an. Ist mindestens die Hälfte eines Videos sichtbar und hat weder ein Eingabefeld noch eine Schaltfläche den Fokus, startet oder pausiert die Leertaste (Space) das Video (währenddessen scrollt Space die Seite nicht)"
   },
   "instagramVideoControlsAria": {
     "message": "Videowiedergabe-Steuerung"
@@ -1280,25 +1277,36 @@
     "message": "Download-Button auf Bildern anzeigen"
   },
   "feat_ig_imageDownload_desc": {
-    "message": "Beim Darüberfahren einen Download-Button oben links auf Beitragsfotos einblenden (Feed / Profilraster / Beitragsdetail). Wählt die größte Variante aus srcset."
+    "message": "Zeigt oben links auf einem Foto eine Speichern-Schaltfläche an, wenn Sie mit der Maus darüberfahren (oder per Tastatur dorthin wechseln). Speichert in der größten verfügbaren Größe"
   },
+  "instagramVideoControlsHint": { "message": "Space: Wiedergabe / Pause" },
+  "imageDownloadFailed": { "message": "Das Bild konnte nicht gespeichert werden" },
+  "imageDownloadButtonNamed": { "message": "Bild herunterladen: $NAME$", "placeholders": {"name":{"content":"$1"}} },
+  "instagramBlockedLabel": { "message": "Video von Vuora blockiert" },
+  "instagramBlockedPlay": { "message": "Dieses Video abspielen" },
+  "instagramRedirectNotice": { "message": "Vuora hat verhindert, dass $TARGET$ geöffnet wird", "placeholders": {"target":{"content":"$1"}} },
+  "instagramRedirectNameReels": { "message": "Reels" },
+  "instagramRedirectNameExplore": { "message": "Explore" },
+  "instagramRedirectNameStories": { "message": "Stories" },
+  "instagramRedirectOpenOnce": { "message": "Diesmal öffnen" },
+  "instagramRedirectDismiss": { "message": "Schließen" },
   "feat_tt_hideComments_label": {
     "message": "Kommentare ausblenden"
   },
   "feat_tt_hideComments_desc": {
-    "message": "Das Kommentarpanel (die Kommentarliste neben dem Player), den Kommentar-Button und die Kommentaranzahl per CSS ausblenden."
+    "message": "Blendet auf Videoseiten das gesamte rechte Panel (Kommentare und „Für dich“) sowie das Kommentarsymbol und die Anzahl aus"
   },
   "feat_tt_hideSuggested_label": {
     "message": "Vorgeschlagene Konten ausblenden"
   },
   "feat_tt_hideSuggested_desc": {
-    "message": "Den in „Für dich“- und „Folge ich“-Feeds und Profile eingefügten Bereich „Vorgeschlagene Konten“ per CSS ausblenden."
+    "message": "Blendet „Vorgeschlagene Konten“ aus. Auf Videoseiten wird das gesamte rechte Panel (einschließlich Kommentare) ausgeblendet"
   },
   "feat_tt_imageDownload_label": {
     "message": "Download-Button auf Bildern anzeigen"
   },
   "feat_tt_imageDownload_desc": {
-    "message": "Beim Darüberfahren einen Download-Button oben links auf Fotobeiträgen und Video-Vorschaubildern einblenden."
+    "message": "Zeigt oben links auf einem Foto oder Video-Vorschaubild eine Speichern-Schaltfläche an, wenn Sie mit der Maus darüberfahren (oder per Tastatur dorthin wechseln). Speichert in der größten verfügbaren Größe"
   },
   "categoryXExtra": {
     "message": "Extras"

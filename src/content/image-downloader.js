@@ -306,6 +306,23 @@
    * 子孫 hover の両方が解決する。
    */
   function findHostEl(img) {
+    const el = findHostElBase(img);
+    // Instagram は <a> の中に <button> を入れない（入れ子の操作要素は支援技術・キー操作で不正）。
+    // <a> 配下に決まった host は <a> の親へ上げ、ボタンは <a> の兄弟として挿入する。
+    return host === ImageDownloader.HOSTS.INSTAGRAM ? liftOutOfAnchor(el) : el;
+  }
+
+  /** host が <a> の中（または <a> 自身）なら、その <a> の親を返す。安全な親が無ければ null。 */
+  function liftOutOfAnchor(el) {
+    if (!el) return null;
+    const anchor = el.closest("a");
+    if (!anchor) return el;
+    const parent = anchor.parentElement;
+    if (!parent || parent.tagName === "BODY" || parent.tagName === "HTML") return null;
+    return parent;
+  }
+
+  function findHostElBase(img) {
     if (host === ImageDownloader.HOSTS.X) {
       return findXPhotoHost(img);
     }
@@ -422,7 +439,32 @@
 
   // === ボタン UI 構築 ===
 
-  function buildDownloadIcon() {
+  /** ボタンの見た目の状態に対応するクラス（失敗 / 完了）。busy は ImageDownloader.BUSY_CLASS。 */
+  const FAILED_CLASS = "__cpa-img-dl-failed";
+  const DONE_CLASS = "__cpa-img-dl-done";
+  /** <a> の兄弟として挿入したボタンの印。表示条件を <a> の hover / focus に結び付ける（CSS 側）。 */
+  const SIBLING_CLASS = "__cpa-img-dl-button-sibling";
+  /** 失敗・完了を支援技術へ通知する、視覚的に隠した role=status の領域。 */
+  const LIVE_CLASS = "__cpa-img-dl-live";
+  /** 失敗 / 完了の見た目を元に戻すまでの時間 */
+  const FAILED_RESET_MS = 3000;
+  const DONE_RESET_MS = 1500;
+  /** alt をラベルへ入れるときの最大文字数 */
+  const ALT_LABEL_MAX = 60;
+
+  /** アイコン名 → path 定義。すべて単色（currentColor）。 */
+  const ICONS = {
+    // 下向き矢印 + 下線
+    download: { d: "M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 0 1 1.4-1.42L11 13.59V4a1 1 0 0 1 1-1Zm-7 16a1 1 0 1 1 0 2h14a1 1 0 1 1 0-2H5Z" },
+    // 処理中: 欠けた輪（回転は CSS。reduced-motion では静止した輪のまま）
+    busy: { d: "M12 3a9 9 0 1 0 9 9h-2.4A6.6 6.6 0 1 1 12 5.4V3Z" },
+    // 失敗: 警告の三角形（内側の ! は evenodd で抜く）
+    failed: { d: "M12 3 22 20.5H2L12 3Zm-1 6.5v5h2v-5h-2Zm0 6.5v2h2v-2h-2Z", evenodd: true },
+    // 完了: チェック
+    done: { d: "M9.2 16.6 5.4 12.8a1 1 0 0 0-1.4 1.4l4.5 4.5a1 1 0 0 0 1.4 0L20 7.2a1 1 0 1 0-1.4-1.4L9.2 16.6Z" },
+  };
+
+  function buildIcon(kind = "download") {
     const NS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
@@ -431,13 +473,69 @@
     svg.setAttribute("width", "18");
     svg.setAttribute("height", "18");
     const path = document.createElementNS(NS, "path");
-    path.setAttribute(
-      "d",
-      "M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 0 1 1.4-1.42L11 13.59V4a1 1 0 0 1 1-1Zm-7 16a1 1 0 1 1 0 2h14a1 1 0 1 1 0-2H5Z"
-    );
+    path.setAttribute("d", ICONS[kind].d);
     path.setAttribute("fill", "currentColor");
+    if (ICONS[kind].evenodd) path.setAttribute("fill-rule", "evenodd");
     svg.appendChild(path);
     return svg;
+  }
+
+  function buildDownloadIcon() {
+    return buildIcon("download");
+  }
+
+  /** ボタン内のアイコンを差し替える */
+  function setButtonIcon(btn, kind) {
+    const current = btn.children[0];
+    if (current) current.remove();
+    btn.appendChild(buildIcon(kind));
+  }
+
+  /** 失敗・完了の見た目を戻すタイマー（ボタンごとに 1 本だけ持つ） */
+  const resetTimers = new WeakMap();
+
+  /** 視覚的に隠した通知領域（無ければ作る）。読み上げのため、文言の差し込みより前に DOM へ置く。 */
+  function ensureLiveRegion() {
+    let region = document.querySelector(`.${LIVE_CLASS}`);
+    if (region) return region;
+    region = document.createElement("div");
+    region.className = LIVE_CLASS;
+    region.setAttribute("role", "status");
+    region.setAttribute("aria-live", "polite");
+    region.setAttribute("aria-atomic", "true");
+    (document.body || document.documentElement).appendChild(region);
+    return region;
+  }
+
+  /** 失敗 / 完了を数秒だけボタンに表示し、失敗は支援技術へも通知してから自動で元に戻す。 */
+  function showResult(btn, kind) {
+    const previous = resetTimers.get(btn);
+    if (previous !== undefined) clearTimeout(previous);
+    btn.classList.remove(FAILED_CLASS, DONE_CLASS);
+    btn.classList.add(kind === "failed" ? FAILED_CLASS : DONE_CLASS);
+    setButtonIcon(btn, kind);
+    if (kind === "failed") {
+      ensureLiveRegion().textContent = chrome.i18n.getMessage("imageDownloadFailed") || "Couldn't save the image";
+    }
+    const timer = setTimeout(() => {
+      resetTimers.delete(btn);
+      btn.classList.remove(FAILED_CLASS, DONE_CLASS);
+      if (btn.isConnected && !btn.classList.contains(ImageDownloader.BUSY_CLASS)) setButtonIcon(btn, "download");
+      if (kind === "failed") {
+        const region = document.querySelector(`.${LIVE_CLASS}`);
+        if (region) region.textContent = "";
+      }
+    }, kind === "failed" ? FAILED_RESET_MS : DONE_RESET_MS);
+    resetTimers.set(btn, timer);
+  }
+
+  /** alt があれば「画像をダウンロード: alt」、無ければ従来の固定ラベル。 */
+  function buildLabel(img) {
+    const base = chrome.i18n.getMessage("imageDownloadButtonLabel") || "Download image";
+    let alt = String((img.getAttribute && img.getAttribute("alt")) || "").replace(/\s+/g, " ").trim();
+    if (!alt) return base;
+    if (alt.length > ALT_LABEL_MAX) alt = alt.slice(0, ALT_LABEL_MAX).trimEnd() + "…";
+    return chrome.i18n.getMessage("imageDownloadButtonNamed", [alt]) || `Download image: ${alt}`;
   }
 
   /**
@@ -470,9 +568,11 @@
     btn.type = "button";
     btn.className = ImageDownloader.BUTTON_CLASS;
     const dlLabel = chrome.i18n.getMessage("imageDownloadButtonLabel") || "Download image";
-    btn.setAttribute("aria-label", dlLabel);
+    btn.setAttribute("aria-label", buildLabel(img));
     btn.title = dlLabel;
     btn.appendChild(buildDownloadIcon());
+    // 失敗通知用の領域は、最初の通知より前に DOM へ置いておく（後から追加した領域は読み上げられないため）
+    ensureLiveRegion();
     // capture phase で stop して、下層要素の click（YouTube サムネクリック → 動画再生等）に伝播させない
     btn.addEventListener(
       "click",
@@ -501,8 +601,16 @@
     if (inFlightDownloads.has(img)) return;
     if (!active) return;
     inFlightDownloads.add(img);
+    // disabled にするとフォーカス中のボタンからフォーカスが外れるため、aria-disabled で表す。
+    // 多重押下は inFlightDownloads が防ぐ。
+    const previousTimer = resetTimers.get(btn);
+    if (previousTimer !== undefined) { clearTimeout(previousTimer); resetTimers.delete(btn); }
+    btn.classList.remove(FAILED_CLASS, DONE_CLASS);
     btn.classList.add(ImageDownloader.BUSY_CLASS);
-    btn.disabled = true;
+    btn.setAttribute("aria-disabled", "true");
+    btn.setAttribute("aria-busy", "true");
+    setButtonIcon(btn, "busy");
+    let outcome = null;
     const signal = abortController ? abortController.signal : null;
     try {
       const candidates = adapter.resolveMaxResUrl(img);
@@ -521,13 +629,18 @@
       if (!active || (signal && signal.aborted)) return;
       const filename = ImageDownloader.buildFilename(host, result.blob.type);
       triggerBlobDownload(result.blob, filename);
+      outcome = "done";
     } catch (err) {
       if (err && err.name === "AbortError") return;
       console.warn("[WebViewingAssist] image download failed:", err);
+      outcome = "failed";
     } finally {
       btn.classList.remove(ImageDownloader.BUSY_CLASS);
-      btn.disabled = false;
+      btn.removeAttribute("aria-disabled");
+      btn.removeAttribute("aria-busy");
       inFlightDownloads.delete(img);
+      if (outcome && active) showResult(btn, outcome);
+      else setButtonIcon(btn, "download");
     }
   }
 
@@ -709,7 +822,14 @@
 
     applyHostPositionClass(hostEl);
     const button = buildButton(img);
-    hostEl.appendChild(button);
+    // Instagram で <a> 配下の画像は、ボタンを <a> の兄弟として <a> の直後へ置く（入れ子の操作要素を避ける）。
+    const anchor = host === ImageDownloader.HOSTS.INSTAGRAM ? img.closest("a") : null;
+    if (anchor && anchor.parentElement === hostEl) {
+      button.classList.add(SIBLING_CLASS);
+      anchor.after(button);
+    } else {
+      hostEl.appendChild(button);
+    }
     const nextOverlay = { hostEl, button, src: currentSrc, loadHandler: null };
     overlayByImage.set(img, nextOverlay);
     decoratedImages.add(img);
@@ -801,9 +921,9 @@
     // 関心事 (button.remove / host class / scanned dataset) は要素ごとに分岐する。
     const sel =
       `.${ImageDownloader.BUTTON_CLASS},.${ImageDownloader.HOST_CLASS},` +
-      `.${ImageDownloader.HOST_POSITIONED_CLASS},${ImageDownloader.SCANNED_SRC_ATTR_SELECTOR}`;
+      `.${ImageDownloader.HOST_POSITIONED_CLASS},${ImageDownloader.SCANNED_SRC_ATTR_SELECTOR},.${LIVE_CLASS}`;
     document.querySelectorAll(`:is(${sel})`).forEach((el) => {
-      if (el.classList.contains(ImageDownloader.BUTTON_CLASS)) {
+      if (el.classList.contains(ImageDownloader.BUTTON_CLASS) || el.classList.contains(LIVE_CLASS)) {
         el.remove();
         return;
       }

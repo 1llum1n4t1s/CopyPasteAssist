@@ -62,6 +62,86 @@ describe("image-downloader.js", () => {
       assert.deepStrictEqual(buttonsIn(card).map((b) => b.style.left), ["34px", "284px"]);
     });
 
+    describe("an Instagram image inside a link", () => {
+      const IG = "https://scontent.cdninstagram.com/v/a.jpg";
+      const setup = () => {
+        const env = createEnv({ site: "instagram" });
+        const article = env.element("article");
+        const column = env.element("div", { parent: article });
+        column.rect = { left: 0, top: 0, width: 400, height: 400 };
+        const link = env.element("a", { attrs: { href: "/p/abc/" }, parent: column });
+        const img = env.image({ src: IG, parent: link, rect: { left: 0, top: 0, width: 300, height: 300 } });
+        return { env, column, link, img };
+      };
+
+      it("places the button right after the link as its sibling, never inside the link", () => {
+        const { env, column, link, img } = setup();
+        env.api.decorateImage(img);
+        const button = buttonsIn(column)[0];
+        assert.deepStrictEqual(
+          {
+            insideLink: buttonsIn(link).length,
+            siblings: column.children.map((el) => el.tagName),
+            hostClass: column.className,
+            sibling: button.classList.contains("__cpa-img-dl-button-sibling"),
+          },
+          { insideLink: 0, siblings: ["A", "BUTTON"], hostClass: ID.HOST_CLASS, sibling: true }
+        );
+      });
+
+      it("keeps a single sibling button on re-decoration and removes it with the host class on detach", () => {
+        const { env, column, img } = setup();
+        env.api.decorateImage(img);
+        env.api.decorateImage(img);
+        const once = buttonsIn(column).length;
+        env.api.detachOverlayForImage(img);
+        assert.deepStrictEqual({ once, after: buttonsIn(column).length, hostClass: column.className }, { once: 1, after: 0, hostClass: "" });
+      });
+
+      it("clicking the sibling button does not click the link", () => {
+        const { env, link, column, img } = setup();
+        env.api.decorateImage(img);
+        const events = [];
+        buttonsIn(column)[0].emit("click", { preventDefault: () => events.push("prevent"), stopPropagation: () => events.push("stop") });
+        assert.deepStrictEqual({ events, linkClicks: link.clicks }, { events: ["prevent", "stop"], linkClicks: 0 });
+      });
+    });
+
+    describe("the accessible name", () => {
+      const named = (alt) => {
+        const env = createEnv();
+        env.chrome.i18n.getMessage = (key, subs) => (key === "imageDownloadButtonNamed" ? `NAMED:${subs[0]}` : key === "imageDownloadButtonLabel" ? "LABEL" : "");
+        const card = postCard(env);
+        const img = photoIn(env, card);
+        if (alt !== undefined) img.setAttribute("alt", alt);
+        env.api.decorateImage(img);
+        const button = buttonsIn(card)[0];
+        return { label: button.getAttribute("aria-label"), title: button.title };
+      };
+
+      it("uses the image alt when present, keeping the title as the plain label", () => {
+        assert.deepStrictEqual(named("A red bicycle"), { label: "NAMED:A red bicycle", title: "LABEL" });
+      });
+
+      it("falls back to the plain label without an alt or with a blank one", () => {
+        assert.deepStrictEqual([named(undefined).label, named("   ").label], ["LABEL", "LABEL"]);
+      });
+
+      it("truncates a long alt to 60 characters", () => {
+        const label = named("x".repeat(200)).label;
+        assert.equal(label, `NAMED:${"x".repeat(60)}…`);
+      });
+
+      it("falls back to English text when the messages are missing", () => {
+        const env = createEnv();
+        const card = postCard(env);
+        const img = photoIn(env, card);
+        img.setAttribute("alt", "Cat");
+        env.api.decorateImage(img);
+        assert.equal(buttonsIn(card)[0].getAttribute("aria-label"), "Download image: Cat");
+      });
+    });
+
     it("decorating the same image again keeps a single button", () => {
       const env = createEnv();
       const card = postCard(env);

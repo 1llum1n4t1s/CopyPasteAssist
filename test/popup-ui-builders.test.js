@@ -36,6 +36,71 @@ describe("the boxes owned by a video filter toggle", () => {
   }
 });
 
+describe("a feature toggle row", () => {
+  const build = (messages) => {
+    const document = createPopupDocument();
+    const context = loadPopupFunctions(["_buildFeatureRow", "i18n"], {
+      document, chrome: { i18n: { getMessage: (key) => messages[key] ?? "" } },
+    });
+    const inputs = new Map();
+    const row = context._buildFeatureRow({ key: "demo" }, inputs, "p-", "feat_x_");
+    return { row, input: inputs.get("demo"), find: (selector) => row.querySelector(selector) };
+  };
+
+  it("names the checkbox by the label only and describes it by the description", () => {
+    const s = build({ feat_x_demo_label: "Name", feat_x_demo_desc: "Long description" });
+    assert.deepEqual(
+      [s.input.getAttribute("aria-labelledby"), s.find(".fr-name").id, s.input.getAttribute("aria-describedby"), s.find(".fr-desc").id],
+      ["p-demo-name", "p-demo-name", "p-demo-desc", "p-demo-desc"],
+    );
+  });
+
+  it("has no description link when the row has no description", () => {
+    const s = build({ feat_x_demo_label: "Name" });
+    assert.deepEqual([s.input.getAttribute("aria-labelledby"), s.input.getAttribute("aria-describedby"), s.find(".fr-desc")], ["p-demo-name", null, null]);
+  });
+
+  it("keeps the whole row as one clickable label", () => {
+    assert.equal(build({ feat_x_demo_label: "Name" }).row.tagName, "LABEL");
+  });
+});
+
+describe("feature dependency notes", () => {
+  const setup = () => {
+    const document = createPopupDocument();
+    const context = loadPopupFunctions(["_buildFeatureRow", "_buildFeatureDependencyNotes", "_updateFeatureDependencies", "i18n"], {
+      document, chrome: { i18n: { getMessage: (key, subs) => (subs === undefined ? key : `${key}(${subs})`) } },
+    });
+    const inputs = new Map();
+    for (const key of ["parent", "child"]) document.body.append(context._buildFeatureRow({ key }, inputs, "t-", "feat_t_"));
+    const deps = [{ parent: "parent", children: ["child"] }];
+    const notes = new Map();
+    context._buildFeatureDependencyNotes(deps, inputs, notes, "feat_t_", "t-");
+    return { inputs, notes, update: () => context._updateFeatureDependencies(deps, inputs, notes) };
+  };
+
+  it("disables the child and adds the note to its description while the parent is on", () => {
+    const s = setup();
+    s.inputs.get("parent").checked = true;
+    s.update();
+    const child = s.inputs.get("child");
+    assert.deepEqual(
+      [child.disabled, s.notes.get("child").hidden, child.getAttribute("aria-describedby"), s.notes.get("child").textContent],
+      [true, false, "t-child-desc t-child-dep", "featureIncludedIn(feat_t_parent_label)"],
+    );
+  });
+
+  it("restores the child and its description link when the parent is off", () => {
+    const s = setup();
+    s.inputs.get("parent").checked = true;
+    s.update();
+    s.inputs.get("parent").checked = false;
+    s.update();
+    const child = s.inputs.get("child");
+    assert.deepEqual([child.disabled, s.notes.get("child").hidden, child.getAttribute("aria-describedby")], [false, true, "t-child-desc"]);
+  });
+});
+
 describe("the NG word editor", () => {
   const setup = ({ save = async () => {} } = {}) => {
     const document = createPopupDocument();

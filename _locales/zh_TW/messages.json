@@ -350,13 +350,13 @@
     "message": "Instagram 清理器"
   },
   "instagramCleanerMasterDesc": {
-    "message": "以單一開關隱藏 Reels、探索、限時動態等多餘的介面。"
+    "message": "只啟用你在下方選擇的功能（預設全部關閉）"
   },
   "tiktokCleanerMaster": {
     "message": "TikTok 清理器"
   },
   "tiktokCleanerMasterDesc": {
-    "message": "以單一開關隱藏留言面板、推薦帳號區塊等多餘的介面。"
+    "message": "只啟用你在下方選擇的功能（預設全部關閉）"
   },
   "xCleanerMaster": {
     "message": "X 清理器"
@@ -366,8 +366,8 @@
   },
   "youtubeFeaturesHint": { "message": "選擇要使用的 YouTube 功能。僅在上方開關開啟時生效。" },
   "xFeaturesHint": { "message": "選擇要隱藏的 X 部分。僅在上方開關開啟時生效。" },
-  "instagramFeaturesHint": { "message": "選擇要隱藏的 Instagram 部分。僅在上方開關開啟時生效。" },
-  "tiktokFeaturesHint": { "message": "選擇要隱藏的 TikTok 部分。僅在上方開關開啟時生效。" },
+  "instagramFeaturesHint": { "message": "選擇在 Instagram 上要隱藏、阻止跳轉或播放、以及要新增的功能。僅在上方開關開啟時生效。在日文和英文以外的顯示語言下，部分功能可能無法使用。" },
+  "tiktokFeaturesHint": { "message": "選擇在 TikTok 上要隱藏和要新增的功能。僅在上方開關開啟時生效。" },
   "featureIncludedIn": { "message": "已包含在「$PARENT$」中", "placeholders": {"parent":{"content":"$1"}} },
   "pickerActivateJp": {
     "message": "從畫面上選取顏色"
@@ -725,12 +725,9 @@
   "tuneSubtabsAria": {
     "message": "調整類別"
   },
-  "categoryIgMain": {
-    "message": "主要"
-  },
-  "categoryIgExtra": {
-    "message": "其他"
-  },
+  "categoryIgHide": { "message": "隱藏" },
+  "categoryIgBlock": { "message": "停止跳轉和播放" },
+  "categoryIgTools": { "message": "新增影片和圖片操作" },
   "categoryTtMain": {
     "message": "主要"
   },
@@ -1208,67 +1205,67 @@
     "message": "移除 Reels"
   },
   "feat_ig_reels_desc": {
-    "message": "隱藏側邊欄／導覽列中的 Reels 項目，並將 /reels/ 網址強制重新導向至首頁。"
+    "message": "隱藏側邊欄和導覽列中的 Reels，開啟 Reels 動態（/reels/）時會返回首頁。他人分享的單支 Reel 仍可開啟。"
   },
   "feat_ig_explore_label": {
     "message": "移除探索"
   },
   "feat_ig_explore_desc": {
-    "message": "隱藏側邊欄／導覽列中的探索項目，並將 /explore/ 網址強制重新導向至首頁。"
+    "message": "隱藏側邊欄和導覽列中的 Explore，開啟 Explore 首頁（/explore/）時會返回首頁。主題標籤、地點和搜尋頁面仍可開啟。"
   },
   "feat_ig_stories_label": {
     "message": "隱藏限時動態列（首頁）"
   },
   "feat_ig_stories_desc": {
-    "message": "透過 CSS 隱藏首頁動態消息頂端的限時動態列（24 小時後消失的短影片）。"
+    "message": "隱藏首頁頂端的限時動態列"
   },
   "feat_ig_storiesAll_label": {
     "message": "將限時動態網址重新導向至首頁"
   },
   "feat_ig_storiesAll_desc": {
-    "message": "將任何 /stories/ 的造訪重新導向至首頁（避免誤點分享的連結）。"
+    "message": "嘗試開啟限時動態時返回首頁（頁面會重新載入）。首頁頂端的限時動態列也會被隱藏"
   },
   "feat_ig_threads_label": {
     "message": "隱藏 Threads 推廣"
   },
   "feat_ig_threads_desc": {
-    "message": "隱藏推廣 Threads 應用程式的橫幅、側邊欄項目與頁尾連結。"
+    "message": "隱藏引導使用 Threads 應用程式的提示（橫幅、側邊欄項目和頁尾連結）"
   },
   "feat_ig_vanity_label": {
     "message": "隱藏按讚數與追蹤者人數"
   },
   "feat_ig_vanity_desc": {
-    "message": "偵測 <article> 內的數字按鈕（逗號、k、M 等）並將其隱藏，減少比較帶來的疲勞。"
+    "message": "隱藏按讚數、粉絲數等數字"
   },
   "feat_ig_blockVideos_label": {
     "message": "封鎖貼文中的影片"
   },
   "feat_ig_blockVideos_desc": {
-    "message": "將動態消息中的影片替換為縮圖，防止自動播放。"
+    "message": "阻止動態中的影片播放，可透過「播放此影片」逐支觀看"
   },
   "feat_ig_comments_label": {
     "message": "隱藏留言"
   },
   "feat_ig_comments_desc": {
-    "message": "透過 CSS 隱藏留言清單、輸入表單與「查看 N 則留言」連結。"
+    "message": "一併隱藏留言、留言輸入框和「查看全部留言」連結"
   },
   "feat_ig_notes_label": {
     "message": "隱藏便利貼"
   },
   "feat_ig_notes_desc": {
-    "message": "隱藏私訊畫面頂端的便利貼列（顯示在大頭貼上方的簡短狀態訊息）。"
+    "message": "隱藏私訊頁面頂端的 Notes（顯示在大頭貼上方的簡短狀態）一列"
   },
   "feat_ig_msgCounters_label": {
     "message": "隱藏未讀私訊標記"
   },
   "feat_ig_msgCounters_desc": {
-    "message": "隱藏導覽列上的未讀私訊數量標記（帶有數字的紅色圓圈），減輕通知壓力。"
+    "message": "隱藏導覽列中的未讀私訊數量標記（帶數字的紅色圓圈）"
   },
   "feat_ig_videoControls_label": {
     "message": "顯示影片進度列"
   },
   "feat_ig_videoControls_desc": {
-    "message": "顯示可調整影片位置的進度列，並可在文字欄位以外按空白鍵暫停或繼續播放。"
+    "message": "在影片上顯示進度列。當影片有一半以上可見，且輸入框和按鈕都沒有焦點時，按 Space 鍵可播放或暫停（此期間 Space 無法用於捲動頁面）"
   },
   "instagramVideoControlsAria": {
     "message": "影片播放控制項"
@@ -1280,25 +1277,36 @@
     "message": "在圖片上顯示下載按鈕"
   },
   "feat_ig_imageDownload_desc": {
-    "message": "滑鼠移到貼文相片（動態消息／個人檔案格狀／貼文詳細頁）上時，在左上角覆蓋顯示下載按鈕。會從 srcset 中選用最大的版本。"
+    "message": "滑鼠移到照片上（或用鍵盤移動到照片上）時，在左上角顯示儲存按鈕。以可用的最大尺寸儲存"
   },
+  "instagramVideoControlsHint": { "message": "Space：播放 / 暫停" },
+  "imageDownloadFailed": { "message": "無法儲存圖片" },
+  "imageDownloadButtonNamed": { "message": "下載圖片：$NAME$", "placeholders": {"name":{"content":"$1"}} },
+  "instagramBlockedLabel": { "message": "Vuora 已封鎖此影片" },
+  "instagramBlockedPlay": { "message": "播放此影片" },
+  "instagramRedirectNotice": { "message": "Vuora 已阻止開啟 $TARGET$", "placeholders": {"target":{"content":"$1"}} },
+  "instagramRedirectNameReels": { "message": "Reels" },
+  "instagramRedirectNameExplore": { "message": "Explore" },
+  "instagramRedirectNameStories": { "message": "限時動態" },
+  "instagramRedirectOpenOnce": { "message": "僅這次開啟" },
+  "instagramRedirectDismiss": { "message": "關閉" },
   "feat_tt_hideComments_label": {
     "message": "隱藏留言"
   },
   "feat_tt_hideComments_desc": {
-    "message": "透過 CSS 隱藏留言面板（顯示在播放器旁的留言清單）、留言圖示按鈕與留言數。"
+    "message": "一併隱藏影片頁面的右側面板（留言和「為你推薦」），同時隱藏留言圖示和數量"
   },
   "feat_tt_hideSuggested_label": {
     "message": "隱藏推薦帳號"
   },
   "feat_tt_hideSuggested_desc": {
-    "message": "透過 CSS 隱藏插入「為你推薦」／「追蹤中」動態消息與個人檔案中的「推薦帳號」區塊。"
+    "message": "隱藏「推薦帳號」。在影片頁面，右側面板（包括留言）會一併隱藏"
   },
   "feat_tt_imageDownload_label": {
     "message": "在圖片上顯示下載按鈕"
   },
   "feat_tt_imageDownload_desc": {
-    "message": "滑鼠移到相片貼文與影片縮圖上時，在左上角覆蓋顯示下載按鈕。"
+    "message": "滑鼠移到照片或影片縮圖上（或用鍵盤移動到其上）時，在左上角顯示儲存按鈕。以可用的最大尺寸儲存"
   },
   "categoryXExtra": {
     "message": "其他"

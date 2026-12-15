@@ -1166,6 +1166,48 @@ describe("InstagramCleaner.selectVideoCandidate", () => {
   it("does nothing when no video is visible", () => {
     assert.equal(select([hiddenPlaying]), null);
   });
+
+  it("ignores a video with only a sliver visible", () => {
+    const sliver = { id: "sliver", visibleArea: 10, visibleRatio: 0.02, playing: false };
+    assert.equal(select([sliver]), null);
+  });
+
+  it("accepts a video that is half visible", () => {
+    const half = { id: "half", visibleArea: 50, visibleRatio: 0.5, playing: false };
+    assert.equal(select([half]), half);
+  });
+
+  it("keeps a playing video that is barely visible", () => {
+    const partial = { id: "partial", visibleArea: 10, visibleRatio: 0.02, playing: true };
+    assert.equal(select([partial]), partial);
+  });
+
+  it("keeps the last operated video that is barely visible", () => {
+    const partial = { id: "partial", visibleArea: 10, visibleRatio: 0.02, recent: true };
+    assert.equal(select([partial]), partial);
+  });
+
+  it("prefers the mostly visible video to a sliver of a larger one", () => {
+    const sliver = { id: "sliver", visibleArea: 900, visibleRatio: 0.1 };
+    const main = { id: "main", visibleArea: 400, visibleRatio: 0.9 };
+    assert.equal(select([sliver, main]), main);
+  });
+});
+
+describe("InstagramCleaner.shouldHandleSpace", () => {
+  const should = G.InstagramCleaner.shouldHandleSpace;
+  for (const [name, input, expected] of [
+    ["a plain target", {}, true],
+    ["inside the control even when editable", { insideControl: true, editable: true, interactive: true }, true],
+    ["an editable target", { editable: true }, false],
+    ["an interactive target", { interactive: true }, false],
+    ["an interactive player surface", { interactive: true, playerSurface: true }, true],
+    ["an editable player surface", { editable: true, interactive: true, playerSurface: true }, false],
+  ]) {
+    it(`${name} is ${expected}`, () => {
+      assert.equal(should(input), expected);
+    });
+  }
 });
 
 // ---------- NotebookLm ----------

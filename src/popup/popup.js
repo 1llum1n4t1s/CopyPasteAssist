@@ -261,6 +261,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   ]);
   /** @type {Map<string, HTMLElement>} 子機能 key → 「親に含まれる」旨の 1 行 */
   const xDependencyNotes = new Map();
+  /**
+   * Instagram: 「ストーリーを開こうとするとホームへ戻す」(storiesAll) の CSS がホームのストーリー並び (stories) も隠すので、
+   * storiesAll が ON の間 stories は何も変えない。TikTok のコメント欄 / おすすめのアカウントは互いに右パネルを
+   * まとめて隠す相互の包含で、子を無効にすると両方 ON のとき両方が操作不能になるため、依存注記は付けず説明文で示す。
+   */
+  const IG_FEATURE_DEPENDENCIES = Object.freeze([
+    Object.freeze({ parent: "storiesAll", children: Object.freeze(["stories"]) }),
+  ]);
+  /** @type {Map<string, HTMLElement>} Instagram の子機能 key → 「親に含まれる」旨の 1 行 */
+  const igDependencyNotes = new Map();
   /** 動画黒帯除去の表示モード（"zoom" | "stretch"）。モードセグメントのクリックで更新。 */
   let videoFillMode = VideoFill.DEFAULT_MODE;
   /** @type {Array<{key: string, name: string}>} 検索結果チャンネルブロックリスト（channelBlocklist 管理 UI 用）。
@@ -284,6 +294,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let lastSubTabs = {};
   /** YouTube の開閉できるカテゴリ見出しに出す「ON 数 / 全数」を更新する関数（build 後に設定される）。 */
   let refreshYoutubeCategoryCounts = null;
+  let refreshInstagramCategoryCounts = null;
   // カテゴリ一覧の稼働表示は、タブ表（TAB_REGISTRY）が作られるまで更新しない。
   let categoryStatusReady = false;
 
@@ -1473,13 +1484,18 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const name = document.createElement("span");
     name.className = "fr-name";
+    name.id = `${idPrefix}${item.key}-name`;
     name.textContent = i18n(`${messageKeyPrefix}${item.key}_label`);
     text.appendChild(name);
 
+    // 名前だけをアクセシブルネームにし、説明は aria-describedby で結ぶ（<label> 全体を名前にしない）。
     const descMessage = i18n(`${messageKeyPrefix}${item.key}_desc`);
+    let descId = "";
     if (descMessage) {
       const desc = document.createElement("span");
       desc.className = "fr-desc";
+      desc.id = `${idPrefix}${item.key}-desc`;
+      descId = desc.id;
       desc.textContent = descMessage;
       text.appendChild(desc);
     }
@@ -1490,6 +1506,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     input.type = "checkbox";
     input.id = `${idPrefix}${item.key}`;
     input.dataset.featureKey = item.key;
+    input.setAttribute("aria-labelledby", name.id);
+    if (descId) input.setAttribute("aria-describedby", descId);
     const track = document.createElement("span");
     track.className = "switch-track";
     track.setAttribute("aria-hidden", "true");
@@ -1915,13 +1933,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   function updateCleanerDimState() { updateCleanerDim($featureCategories, $searchFixerToggle); }
 
   function buildInstagramFeatureCategories() {
-    _buildAccordionCategories(
+    refreshInstagramCategoryCounts = _buildAccordionCategories(
       $igFeatureCategories, InstagramCleaner.CATEGORIES, InstagramCleaner.FEATURES,
-      igFeatureInputs, "ig-feature-", "feat_ig_"
+      igFeatureInputs, "ig-feature-", "feat_ig_", { collapsible: true, groupKey: PopupTabs.INSTAGRAM }
     );
+    _buildFeatureDependencyNotes(IG_FEATURE_DEPENDENCIES, igFeatureInputs, igDependencyNotes, "feat_ig_", "ig-feature-");
   }
   function updateIgCleanerCountBadge() {
     updateCleanerPill($instagramCleanerPill, igFeatureInputs, $instagramCleanerToggle);
+    refreshInstagramCategoryCounts?.();
+    // 親の変更・復元・外部からの更新のどれでもここを通るので、依存関係の表示もここで揃える。
+    _updateFeatureDependencies(IG_FEATURE_DEPENDENCIES, igFeatureInputs, igDependencyNotes);
   }
   function updateIgCleanerDimState() { updateCleanerDim($igFeatureCategories, $instagramCleanerToggle); }
 
@@ -2089,39 +2111,51 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function buildXFeatureDependencyNotes() {
-    for (const { parent, children } of X_FEATURE_DEPENDENCIES) {
-      const parentName = i18n(`feat_x_${parent}_label`);
+    _buildFeatureDependencyNotes(X_FEATURE_DEPENDENCIES, xFeatureInputs, xDependencyNotes, "feat_x_", "x-feature-");
+  }
+
+  /** 子機能の行へ「親に含まれる」旨の 1 行（初期は非表示）を足す。X / Instagram 共通。 */
+  function _buildFeatureDependencyNotes(dependencies, inputs, notes, messageKeyPrefix, idPrefix) {
+    for (const { parent, children } of dependencies) {
+      const parentName = i18n(`${messageKeyPrefix}${parent}_label`);
       for (const child of children) {
-        const text = xFeatureInputs.get(child)?.closest(".feature-row")?.querySelector(".fr-text");
+        const text = inputs.get(child)?.closest(".feature-row")?.querySelector(".fr-text");
         if (!text) continue;
         const note = document.createElement("span");
         note.className = "fr-desc fr-dep-note";
-        note.id = `x-feature-${child}-dep`;
+        note.id = `${idPrefix}${child}-dep`;
         note.hidden = true;
         note.textContent = i18n("featureIncludedIn", parentName);
         text.appendChild(note);
-        xDependencyNotes.set(child, note);
+        notes.set(child, note);
       }
     }
   }
 
   /**
    * 親が ON の間だけ子のスイッチを無効にして理由を示す。子の保存値は変えない
-   * （親を OFF に戻せば元の値のまま操作できる）。
+   * （親を OFF に戻せば元の値のまま操作できる）。説明（`-desc`）の関連付けは残し、注記を足す。
    */
-  function updateXFeatureDependencies() {
-    for (const { parent, children } of X_FEATURE_DEPENDENCIES) {
-      const included = xFeatureInputs.get(parent)?.checked === true;
+  function _updateFeatureDependencies(dependencies, inputs, notes) {
+    for (const { parent, children } of dependencies) {
+      const included = inputs.get(parent)?.checked === true;
       for (const child of children) {
-        const input = xFeatureInputs.get(child);
-        const note = xDependencyNotes.get(child);
+        const input = inputs.get(child);
+        const note = notes.get(child);
         if (!input || !note) continue;
         input.disabled = included;
         note.hidden = !included;
-        if (included) input.setAttribute("aria-describedby", note.id);
+        const descId = `${input.id}-desc`;
+        const hasDesc = Boolean(note.parentElement?.querySelector(".fr-desc:not(.fr-dep-note)"));
+        const ids = [hasDesc ? descId : "", included ? note.id : ""].filter(Boolean).join(" ");
+        if (ids) input.setAttribute("aria-describedby", ids);
         else input.removeAttribute("aria-describedby");
       }
     }
+  }
+
+  function updateXFeatureDependencies() {
+    _updateFeatureDependencies(X_FEATURE_DEPENDENCIES, xFeatureInputs, xDependencyNotes);
   }
 
   function updateXCleanerCountBadge() {

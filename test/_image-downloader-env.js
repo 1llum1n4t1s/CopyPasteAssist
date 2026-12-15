@@ -131,6 +131,16 @@ class FakeImageElement {
     return null;
   }
   setAttribute(name, value) { this.attrs.set(name, String(value)); }
+  removeAttribute(name) { this.attrs.delete(name); }
+  /** 直後の兄弟として挿入する（ChildNode.after の最小実装）。 */
+  after(node) {
+    node.remove();
+    const parent = this.parentElement;
+    node.parentElement = parent;
+    parent.children.splice(parent.children.indexOf(this) + 1, 0, node);
+  }
+  set textContent(value) { this.text = String(value); }
+  get textContent() { return this.text ?? ""; }
   appendChild(child) {
     child.remove();
     child.parentElement = this;

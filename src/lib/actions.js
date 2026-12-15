@@ -1293,19 +1293,20 @@ const AmazonMerchantInfo = Object.freeze({
  */
 const InstagramCleanerFeatures = Object.freeze([
   // ラベル / 説明文は _locales/{en,ja}/messages.json の `feat_ig_<key>_{label,desc}` を参照。
-  Object.freeze({ key: "reels", category: "ig_main" }),
-  Object.freeze({ key: "explore", category: "ig_main" }),
-  Object.freeze({ key: "stories", category: "ig_main" }),
-  Object.freeze({ key: "storiesAll", category: "ig_main" }),
-  Object.freeze({ key: "threads", category: "ig_main" }),
-  Object.freeze({ key: "vanity", category: "ig_extra" }),
-  Object.freeze({ key: "blockVideos", category: "ig_extra" }),
-  Object.freeze({ key: "comments", category: "ig_extra" }),
-  Object.freeze({ key: "notes", category: "ig_extra" }),
-  Object.freeze({ key: "msgCounters", category: "ig_extra" }),
-  Object.freeze({ key: "videoControls", category: "ig_extra" }),
+  // カテゴリは意味で 3 群（隠す ig_hide / 移動と再生を止める ig_block / 操作を足す ig_tools）。保存キーは群と無関係。
+  Object.freeze({ key: "reels", category: "ig_block" }),
+  Object.freeze({ key: "explore", category: "ig_block" }),
+  Object.freeze({ key: "stories", category: "ig_hide" }),
+  Object.freeze({ key: "storiesAll", category: "ig_block" }),
+  Object.freeze({ key: "threads", category: "ig_hide" }),
+  Object.freeze({ key: "vanity", category: "ig_hide" }),
+  Object.freeze({ key: "blockVideos", category: "ig_block" }),
+  Object.freeze({ key: "comments", category: "ig_hide" }),
+  Object.freeze({ key: "notes", category: "ig_hide" }),
+  Object.freeze({ key: "msgCounters", category: "ig_hide" }),
+  Object.freeze({ key: "videoControls", category: "ig_tools" }),
   // === 画像ダウンロード（YouTube / Instagram / TikTok 共通機能。実装は src/content/image-downloader.js）===
-  Object.freeze({ key: "imageDownload", category: "ig_extra" }),
+  Object.freeze({ key: "imageDownload", category: "ig_tools" }),
 ]);
 
 const InstagramCleanerDefaultFeatures = Object.freeze(
@@ -1315,10 +1316,11 @@ const InstagramCleanerDefaultFeatures = Object.freeze(
 const InstagramCleaner = Object.freeze({
   FEATURES: InstagramCleanerFeatures,
 
-  // category.label は _locales/.../messages.json の `categoryIgMain` / `categoryIgExtra`。
+  // category.label は _locales/.../messages.json の `categoryIgHide` / `categoryIgBlock` / `categoryIgTools`。
   CATEGORIES: Object.freeze([
-    Object.freeze({ id: "ig_main",  icon: "ban" }),
-    Object.freeze({ id: "ig_extra", icon: "scissors" }),
+    Object.freeze({ id: "ig_hide",  icon: "scissors" }),
+    Object.freeze({ id: "ig_block", icon: "ban" }),
+    Object.freeze({ id: "ig_tools", icon: "film" }),
   ]),
 
   DEFAULT_FEATURES: InstagramCleanerDefaultFeatures,
@@ -1339,6 +1341,89 @@ const InstagramCleaner = Object.freeze({
 
   /** block_videos 機能で `<article>` に追加するマーカークラス（CSS 側のサムネ差し替えと連動） */
   ARTICLE_VIDEO_CLASS: "__cpa-ig-article-video",
+  /** block_videos 中に、利用者が「この動画を再生」で個別に解除した `<article>` へ付けるマーカークラス */
+  ARTICLE_ALLOW_CLASS: "__cpa-ig-article-allow",
+  /** block_videos 中に動画の枠へ挿入する置き換え表示（ラベルと「この動画を再生」ボタン）のクラス */
+  BLOCKED_NOTE_CLASS: "__cpa-ig-blocked-note",
+  /** msgCounters 機能で DM 入口リンク内の数値バッジに付ける非表示マーカークラス（言語非依存） */
+  MSG_BADGE_CLASS: "__cpa-ig-msg-badge",
+  /** リダイレクト通知（今回だけ開く / 閉じる）のルートクラス */
+  REDIRECT_NOTICE_CLASS: "__cpa-ig-notice",
+  /** リダイレクト直前に sessionStorage へ保存する `{feature, path, time}` のキー */
+  REDIRECT_FLAG_KEY: "__cpaIgRedirect",
+  /** 「今回だけ開く」の許可（機能名 → 有効期限 ms）を保存する sessionStorage のキー */
+  REDIRECT_ALLOW_KEY: "__cpaIgRedirectAllow",
+  /** リダイレクトフラグを通知として使える期間（ms） */
+  REDIRECT_FLAG_TTL_MS: 30000,
+  /** 「今回だけ開く」の許可期間（ms） */
+  REDIRECT_ALLOW_TTL_MS: 600000,
+
+  /**
+   * ホームへ飛ばす対象パスの判定（純粋関数）。戻り値は機能キー（reels / explore / storiesAll）か null。
+   * Reels は `/reels/` のフィード本体、Explore は `/explore/` のトップだけ。個別リール（`/reel/<id>/`・`/reels/<id>/`）、
+   * タグ・場所・検索（`/explore/tags/` 等）は対象外。ストーリーは `/stories/…` 全体。
+   * ⚠️ MUST SYNC: `src/content/instagram-early.js` の REELS_RE / EXPLORE_RE / STORIES_RE と同じ正規表現。
+   */
+  redirectFeatureForPath(path) {
+    if (typeof path !== "string") return null;
+    if (/^\/reels\/?$/i.test(path)) return "reels";
+    if (/^\/explore\/?$/i.test(path)) return "explore";
+    if (/^\/stories(\/|$)/i.test(path)) return "storiesAll";
+    return null;
+  },
+
+  /** リダイレクトフラグの JSON 文字列を作る（値は機能名・パス・時刻のみ）。 */
+  buildRedirectFlag(feature, path, now) {
+    return JSON.stringify({ feature, path, time: now });
+  },
+
+  /**
+   * 保存済みフラグを検証して `{feature, path}` を返す（無効・期限切れ・不整合は null）。
+   * path は同一オリジンの対象パスに限り、保存値の改ざんで外部 URL へ飛ばさない。
+   */
+  parseRedirectFlag(raw, now) {
+    try {
+      const flag = JSON.parse(raw);
+      if (!flag || typeof flag !== "object") return null;
+      const { feature, path, time } = flag;
+      if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return null;
+      if (typeof time !== "number" || !(now - time >= 0) || now - time > InstagramCleaner.REDIRECT_FLAG_TTL_MS) return null;
+      if (InstagramCleaner.redirectFeatureForPath(path) !== feature) return null;
+      return { feature, path };
+    } catch {
+      return null;
+    }
+  },
+
+  /** 「今回だけ開く」の許可が機能について有効か。 */
+  isRedirectAllowed(raw, feature, now) {
+    try {
+      const map = JSON.parse(raw);
+      return !!map && typeof map === "object" && typeof map[feature] === "number" && map[feature] > now;
+    } catch {
+      return false;
+    }
+  },
+
+  /** 許可マップへ機能の許可を足した JSON 文字列を返す（期限切れの項目は捨てる）。 */
+  addRedirectAllow(raw, feature, now) {
+    let map = {};
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") map = parsed;
+    } catch {}
+    const next = {};
+    for (const [key, until] of Object.entries(map)) {
+      if (typeof until === "number" && until > now) next[key] = until;
+    }
+    next[feature] = now + InstagramCleaner.REDIRECT_ALLOW_TTL_MS;
+    return JSON.stringify(next);
+  },
+
+  /** DM バッジの未読数らしい文字列（数字のみ、99+ 等）か。言語に依存しない。 */
+  isMessageBadgeText(text) {
+    return typeof text === "string" && /^\d{1,3}\+?$/.test(text.trim());
+  },
   /** vanity 機能で数字ボタンに追加する非表示マーカークラス */
   VANITY_HIDE_CLASS: "__cpa-ig-hide-counter",
   /** vanity 機能で検査済み要素に追加するマーカークラス（再スキャン抑制用） */
@@ -1359,6 +1444,22 @@ const InstagramCleaner = Object.freeze({
     return key === " " || key === "Spacebar" || code === "Space";
   },
 
+  /** Space を奪ってはいけない「操作できる要素」（フォーカス中なら本来の操作を優先する）。 */
+  SPACE_INTERACTIVE_SELECTOR:
+    'a[href], button, summary, [tabindex]:not([tabindex="-1"]), ' +
+    '[role="button"], [role="link"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], ' +
+    '[role="option"], [role="tab"], [role="checkbox"], [role="switch"], [role="radio"], [role="slider"], [role="treeitem"]',
+
+  /**
+   * Space を動画の再生切替として処理してよいかの純粋判定。
+   * シークバー内は常に処理し、入力欄は除外、操作できる要素は動画の操作面（player overlay 等）のときだけ処理する。
+   */
+  shouldHandleSpace({ insideControl, editable, interactive, playerSurface }) {
+    if (insideControl === true) return true;
+    if (editable === true) return false;
+    return interactive !== true || playerSurface === true;
+  },
+
   /** シークバー横へ表示する秒数を `m:ss` / `h:mm:ss` に整形する。 */
   formatVideoTime(value) {
     const total = Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
@@ -1373,11 +1474,14 @@ const InstagramCleaner = Object.freeze({
   /**
    * Space の対象動画を、モーダル内へ絞り込み → 再生中 → 直前操作 → 表示面積の順で選ぶ。
    * DOM 非依存の候補レコードにして、非表示動画や背面フィードを選ばない優先順位をテスト可能にする。
+   * visibleRatio（0〜1）が指定された候補は、50% 以上見えている・再生中・直前に操作した動画だけを対象にする（未指定は従来どおり）。
    */
   selectVideoCandidate(candidates) {
     if (!Array.isArray(candidates)) return null;
     const visible = candidates.filter((candidate) =>
-      candidate && Number.isFinite(candidate.visibleArea) && candidate.visibleArea > 0
+      candidate && Number.isFinite(candidate.visibleArea) && candidate.visibleArea > 0 &&
+      (!Number.isFinite(candidate.visibleRatio) || candidate.visibleRatio >= 0.5 ||
+        candidate.playing === true || candidate.recent === true)
     );
     const largest = (items) => items.reduce((best, candidate) =>
       best === null || candidate.visibleArea > best.visibleArea ? candidate : best, null);

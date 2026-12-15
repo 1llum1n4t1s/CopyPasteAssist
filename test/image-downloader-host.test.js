@@ -194,10 +194,22 @@ describe("image-downloader.js hosts", () => {
     });
 
     describe("on Instagram", () => {
-      it("a link ancestor is the host", () => {
+      it("a link ancestor is lifted out: the link's parent is the host, not the link", () => {
         const env = createEnv({ site: "instagram" });
         const { nodes, img } = nest(env, ["div", "a", "div"]);
-        assert.equal(env.api.findHostEl(img), nodes[1]);
+        assert.equal(env.api.findHostEl(img), nodes[0]);
+      });
+
+      it("a link directly under body yields no host", () => {
+        const env = createEnv({ site: "instagram" });
+        const { img } = nest(env, ["a", "div"]);
+        assert.equal(env.api.findHostEl(img), null);
+      });
+
+      it("a figure inside a link is lifted out of the link as well", () => {
+        const env = createEnv({ site: "instagram" });
+        const { nodes, img } = nest(env, ["section", "a", "figure"]);
+        assert.equal(env.api.findHostEl(img), nodes[0]);
       });
 
       it("a figure ancestor is the host", () => {
@@ -208,14 +220,14 @@ describe("image-downloader.js hosts", () => {
 
       it("a link as the fourth ancestor is still found", () => {
         const env = createEnv({ site: "instagram" });
-        const { nodes, img } = nest(env, ["a", "div", "div", "div"]);
+        const { nodes, img } = nest(env, ["section", "a", "div", "div", "div"]);
         assert.equal(env.api.findHostEl(img), nodes[0]);
       });
 
-      it("a link as the fifth ancestor is out of reach, so the direct parent is used", () => {
+      it("a link as the fifth ancestor is out of reach, but the direct parent is still lifted out of the link", () => {
         const env = createEnv({ site: "instagram" });
-        const { nodes, img } = nest(env, ["a", "div", "div", "div", "div"]);
-        assert.equal(env.api.findHostEl(img), nodes[4]);
+        const { nodes, img } = nest(env, ["section", "a", "div", "div", "div", "div"]);
+        assert.equal(env.api.findHostEl(img), nodes[0]);
       });
 
       it("without a link or figure the direct parent is the host", () => {
@@ -236,7 +248,7 @@ describe("image-downloader.js hosts", () => {
         assert.equal(env.api.findHostEl(img), grand);
       });
 
-      it("a link ancestor wins over the overlay check", () => {
+      it("a link ancestor wins over the overlay check (host is the link's parent)", () => {
         const env = createEnv({ site: "instagram" });
         const grand = env.element("div");
         const link = env.element("a", { parent: grand });
@@ -245,7 +257,7 @@ describe("image-downloader.js hosts", () => {
         overlay.rect = { left: 0, top: 0, width: 100, height: 100 };
         overlay.computed.position = "absolute";
         const img = env.image({ src: X_SRC, parent: link });
-        assert.equal(env.api.findHostEl(img), link);
+        assert.equal(env.api.findHostEl(img), grand);
       });
 
       it("an image without a parent yields no host", () => {

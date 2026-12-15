@@ -11,6 +11,12 @@
 
   const PARENT_CLASS = InstagramCleaner.VIDEO_CONTROL_PARENT_CLASS;
   const CONTROL_CLASS = InstagramCleaner.VIDEO_CONTROL_CLASS;
+  const IDLE_CLASS = CONTROL_CLASS + "-idle";
+  /** 再生中に操作がない状態がこの時間続いたらバーを薄くする。 */
+  const IDLE_DELAY_MS = 2500;
+  const SEEK_STEP = 5;
+  const SEEK_STEP_LARGE = 10;
+  const SEEK_KEYS = new Set(["ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
   /** @type {Map<HTMLVideoElement, { videoParent: HTMLElement, container: HTMLElement, fallbackParent: boolean, root: HTMLElement, range: HTMLInputElement, time: HTMLOutputElement, dragging: boolean, listeners: Array<[string, EventListener]> }>} */
   const controls = new Map();
   const controlVideos = new WeakMap();
@@ -125,6 +131,7 @@
     root.className = CONTROL_CLASS;
     root.setAttribute("role", "group");
     root.setAttribute("aria-label", msg("instagramVideoControlsAria", "Video seek controls"));
+    root.title = msg("instagramVideoControlsHint", "Space: play / pause");
     root.hidden = true;
 
     const range = document.createElement("input");
@@ -143,13 +150,20 @@
     if (fallbackParent) container.classList.add(PARENT_CLASS);
     container.append(root);
 
-    const record = { videoParent, container, fallbackParent, root, range, time, dragging: false, listeners: [] };
+    const record = { videoParent, container, fallbackParent, root, range, time, dragging: false, listeners: [], containerListeners: [], idleTimer: null };
     controls.set(video, record);
     controlVideos.set(root, video);
     const listen = (type, listener) => {
       video.addEventListener(type, listener);
       record.listeners.push([type, listener]);
     };
+    // 再生中に操作が途切れたら、キャプション・字幕を覆わないようバーを薄くする（hover / focus は CSS が優先して再表示する）。
+    const wake = () => wakeControl(video, record);
+    for (const type of ["pointermove", "pointerdown"]) {
+      container.addEventListener(type, wake);
+      record.containerListeners.push([type, wake]);
+    }
+    for (const type of ["focusin", "focusout", "pointerenter"]) root.addEventListener(type, wake);
     const sync = () => {
       if (!chrome.runtime?.id) {
         checkContext();
@@ -161,12 +175,18 @@
     listen("play", () => {
       lastActiveVideo = video;
       sync();
+      wake();
     });
-    listen("pause", sync);
+    listen("pause", () => {
+      sync();
+      wake();
+    });
     listen("pointerdown", () => { lastActiveVideo = video; });
+    wake();
 
     range.addEventListener("pointerdown", (event) => {
       record.dragging = true;
+      wake();
       try {
         range.setPointerCapture(event.pointerId);
       } catch {}
@@ -174,6 +194,7 @@
     const finishDragging = () => {
       record.dragging = false;
       syncControl(video, record);
+      wake();
     };
     for (const type of ["pointerup", "pointercancel", "lostpointercapture", "change"]) {
       range.addEventListener(type, finishDragging);
@@ -186,6 +207,25 @@
       lastActiveVideo = video;
       updateTime(record, next, duration);
     });
+    // 矢印キーは 0.01 秒刻みでは使えないため ±5 秒（Shift で ±10 秒）にする。Home / End は range の標準動作に任せる。
+    range.addEventListener("keydown", (event) => {
+      const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+      if (direction === 0 || event.ctrlKey || event.altKey || event.metaKey) return;
+      event.preventDefault();
+      const duration = video.duration;
+      if (!Number.isFinite(duration) || duration <= 0) return;
+      const next = Math.min(duration, Math.max(0, (Number(range.value) || 0) + direction * (event.shiftKey ? SEEK_STEP_LARGE : SEEK_STEP)));
+      video.currentTime = next;
+      range.value = String(next);
+      lastActiveVideo = video;
+      updateTime(record, next, duration);
+    });
+    // 投稿モーダルの前後移動・カルーセル送りへキー操作を届かせない。
+    for (const type of ["keydown", "keyup"]) {
+      root.addEventListener(type, (event) => {
+        if (SEEK_KEYS.has(event.key)) event.stopPropagation();
+      });
+    }
     // React の modal close / swipe / click handler へシーク操作を伝播させない。
     for (const type of ["click", "dblclick", "pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend"]) {
       // bubble で止め、range 自身の pointer/input 処理は先に実行させる。
@@ -247,11 +287,26 @@
     if (!record) return;
     controls.delete(video);
     for (const [type, listener] of record.listeners) video.removeEventListener(type, listener);
+    for (const [type, listener] of record.containerListeners) record.container.removeEventListener(type, listener);
+    if (record.idleTimer !== null) clearTimeout(record.idleTimer);
+    record.idleTimer = null;
     record.root.remove();
     if (record.fallbackParent && !record.container.querySelector("." + CONTROL_CLASS)) {
       record.container.classList.remove(PARENT_CLASS);
     }
     if (lastActiveVideo === video) lastActiveVideo = null;
+  }
+
+  /** バーを通常表示へ戻し、再生中で操作がなければ一定時間後に薄くする。 */
+  function wakeControl(video, record) {
+    if (record.idleTimer !== null) clearTimeout(record.idleTimer);
+    record.idleTimer = null;
+    record.root.classList.remove(IDLE_CLASS);
+    if (video.paused || video.ended || record.dragging) return;
+    record.idleTimer = setTimeout(() => {
+      record.idleTimer = null;
+      if (!video.paused && !video.ended && !record.dragging) record.root.classList.add(IDLE_CLASS);
+    }, IDLE_DELAY_MS);
   }
 
   function syncControl(video, record) {
@@ -284,6 +339,21 @@
     return root ? controlVideos.get(root) ?? null : null;
   }
 
+  function isInteractiveTarget(target) {
+    return target instanceof Element && target.closest(InstagramCleaner.SPACE_INTERACTIVE_SELECTOR) !== null;
+  }
+
+  /** フォーカス先が、制御対象の動画自身・動画を含む操作要素・シークバーの挿入先（player overlay）のとき true。 */
+  function isPlayerSurface(target) {
+    if (!(target instanceof Element)) return false;
+    const interactive = target.closest(InstagramCleaner.SPACE_INTERACTIVE_SELECTOR);
+    if (!interactive) return false;
+    for (const [video, record] of controls) {
+      if (interactive === video || interactive === record.container || interactive.contains(video)) return true;
+    }
+    return false;
+  }
+
   function isEditableTarget(target) {
     if (!(target instanceof Element)) return false;
     return target.closest(
@@ -291,21 +361,27 @@
     ) !== null;
   }
 
-  function visibleArea(video) {
-    if (video.closest('[hidden], [aria-hidden="true"]')) return 0;
+  /** ビューポート内の表示面積と、動画全体に対するその割合（0〜1）を返す。 */
+  function visibleMetrics(video) {
+    if (video.closest('[hidden], [aria-hidden="true"]')) return { area: 0, ratio: 0 };
     const style = getComputedStyle(video);
-    if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return 0;
+    if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return { area: 0, ratio: 0 };
     const rect = video.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return 0;
+    if (rect.width <= 0 || rect.height <= 0) return { area: 0, ratio: 0 };
     const width = Math.max(0, Math.min(rect.right, innerWidth) - Math.max(rect.left, 0));
     const height = Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0));
-    return width * height;
+    const area = width * height;
+    return { area, ratio: area / (rect.width * rect.height) };
   }
 
   function pickVideo() {
-    const candidates = [...controls.keys()].map((video) => ({
+    const candidates = [...controls.keys()].map((video) => {
+      const metrics = video.isConnected ? visibleMetrics(video) : { area: 0, ratio: 0 };
+      return { video, metrics };
+    }).map(({ video, metrics }) => ({
       video,
-      visibleArea: video.isConnected ? visibleArea(video) : 0,
+      visibleArea: metrics.area,
+      visibleRatio: metrics.ratio,
       playing: !video.paused && !video.ended,
       recent: video === lastActiveVideo,
       dialog: video.closest('[role="dialog"]') !== null,
@@ -322,7 +398,13 @@
     if (!running || !InstagramCleaner.isSpaceKey(event.key, event.code)) return;
     if (event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
     const ownControlVideo = isControlTarget(event.target) ? controlVideo(event.target) : null;
-    if (!ownControlVideo && isEditableTarget(event.target)) return;
+    // 動画にフォーカスがあるときだけ処理する。ボタン・リンク等の操作できる要素は本来の Space 操作を優先する。
+    if (!InstagramCleaner.shouldHandleSpace({
+      insideControl: ownControlVideo !== null,
+      editable: isEditableTarget(event.target),
+      interactive: isInteractiveTarget(event.target),
+      playerSurface: isPlayerSurface(event.target),
+    })) return;
     const video = ownControlVideo || pickVideo();
     if (!video || isBlockedVideo(video)) return;
     blockKeyEvent(event);
@@ -341,6 +423,9 @@
   }
 
   function isBlockedVideo(video) {
-    return features.blockVideos === true && video.closest("article") !== null;
+    if (features.blockVideos !== true) return false;
+    const article = video.closest("article");
+    // 利用者が「この動画を再生」で個別に解除した投稿は許可する。
+    return article !== null && !article.classList.contains(InstagramCleaner.ARTICLE_ALLOW_CLASS);
   }
 })();

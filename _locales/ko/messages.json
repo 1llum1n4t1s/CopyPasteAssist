@@ -350,13 +350,13 @@
     "message": "Instagram 클리너"
   },
   "instagramCleanerMasterDesc": {
-    "message": "릴스, 탐색, 스토리 등 불필요한 UI를 한 번에 숨깁니다."
+    "message": "아래에서 고른 기능만 켭니다(기본값은 모두 꺼짐)"
   },
   "tiktokCleanerMaster": {
     "message": "TikTok 클리너"
   },
   "tiktokCleanerMasterDesc": {
-    "message": "댓글 패널, 추천 계정 영역 등 불필요한 UI를 한 번에 숨깁니다."
+    "message": "아래에서 고른 기능만 켭니다(기본값은 모두 꺼짐)"
   },
   "xCleanerMaster": {
     "message": "X 클리너"
@@ -366,8 +366,8 @@
   },
   "youtubeFeaturesHint": { "message": "사용할 YouTube 기능을 선택하세요. 위의 스위치가 켜져 있을 때만 적용됩니다." },
   "xFeaturesHint": { "message": "숨길 X의 요소를 선택하세요. 위의 스위치가 켜져 있을 때만 적용됩니다." },
-  "instagramFeaturesHint": { "message": "숨길 Instagram의 요소를 선택하세요. 위의 스위치가 켜져 있을 때만 적용됩니다." },
-  "tiktokFeaturesHint": { "message": "숨길 TikTok의 요소를 선택하세요. 위의 스위치가 켜져 있을 때만 적용됩니다." },
+  "instagramFeaturesHint": { "message": "Instagram에서 숨기거나, 이동·재생을 막거나, 추가할 기능을 고릅니다. 위의 스위치가 켜져 있을 때만 작동합니다. 일본어·영어 이외의 표시 언어에서는 일부 기능이 작동하지 않을 수 있습니다." },
+  "tiktokFeaturesHint": { "message": "TikTok에서 숨길 기능과 추가할 기능을 고릅니다. 위의 스위치가 켜져 있을 때만 작동합니다." },
   "featureIncludedIn": { "message": "“$PARENT$”에 포함됨", "placeholders": {"parent":{"content":"$1"}} },
   "pickerActivateJp": {
     "message": "화면에서 색상 추출"
@@ -725,12 +725,9 @@
   "tuneSubtabsAria": {
     "message": "조정 카테고리"
   },
-  "categoryIgMain": {
-    "message": "기본"
-  },
-  "categoryIgExtra": {
-    "message": "추가 기능"
-  },
+  "categoryIgHide": { "message": "숨기기" },
+  "categoryIgBlock": { "message": "이동과 재생 막기" },
+  "categoryIgTools": { "message": "동영상·이미지 조작 추가" },
   "categoryTtMain": {
     "message": "기본"
   },
@@ -1208,67 +1205,67 @@
     "message": "릴스 제거"
   },
   "feat_ig_reels_desc": {
-    "message": "사이드바/내비게이션의 릴스 항목을 숨기고 /reels/ URL을 홈으로 강제 이동합니다."
+    "message": "사이드바와 내비게이션의 Reels를 숨기고, Reels 피드(/reels/)를 열면 홈으로 되돌립니다. 공유받은 개별 릴은 열 수 있습니다."
   },
   "feat_ig_explore_label": {
     "message": "탐색 제거"
   },
   "feat_ig_explore_desc": {
-    "message": "사이드바/내비게이션의 탐색 항목을 숨기고 /explore/ URL을 홈으로 강제 이동합니다."
+    "message": "사이드바와 내비게이션의 Explore를 숨기고, Explore 첫 화면(/explore/)을 열면 홈으로 되돌립니다. 해시태그·장소·검색 페이지는 열 수 있습니다."
   },
   "feat_ig_stories_label": {
     "message": "스토리 트레이 숨기기(홈)"
   },
   "feat_ig_stories_desc": {
-    "message": "홈 피드 상단의 스토리 트레이(24시간 후 사라지는 짧은 영상)를 CSS로 숨깁니다."
+    "message": "홈 상단의 스토리 줄을 숨깁니다"
   },
   "feat_ig_storiesAll_label": {
     "message": "스토리 URL을 홈으로 이동"
   },
   "feat_ig_storiesAll_desc": {
-    "message": "/stories/ 방문을 모두 홈으로 이동합니다(공유된 링크의 실수 클릭 방지)."
+    "message": "스토리를 열려고 하면 홈으로 되돌립니다(페이지를 다시 불러옵니다). 홈 상단의 스토리 줄도 숨겨집니다"
   },
   "feat_ig_threads_label": {
     "message": "Threads 홍보 숨기기"
   },
   "feat_ig_threads_desc": {
-    "message": "Threads 앱을 홍보하는 배너, 사이드바 항목, 푸터 링크를 숨깁니다."
+    "message": "Threads 앱 안내(배너, 사이드바 항목, 하단 링크)를 숨깁니다"
   },
   "feat_ig_vanity_label": {
     "message": "좋아요·팔로워 수 숨기기"
   },
   "feat_ig_vanity_desc": {
-    "message": "<article> 내부의 숫자 버튼(쉼표, k, M 등)을 감지해 숨겨, 남과 비교하는 피로를 줄입니다."
+    "message": "좋아요 수, 팔로워 수 같은 숫자를 숨깁니다"
   },
   "feat_ig_blockVideos_label": {
     "message": "게시물 내 영상 차단"
   },
   "feat_ig_blockVideos_desc": {
-    "message": "피드의 영상을 썸네일로 바꿔 자동 재생을 막습니다."
+    "message": "피드의 동영상을 재생하지 않고, '이 동영상 재생'으로 한 개씩 볼 수 있게 합니다"
   },
   "feat_ig_comments_label": {
     "message": "댓글 숨기기"
   },
   "feat_ig_comments_desc": {
-    "message": "댓글 목록, 입력 폼, \"댓글 N개 보기\" 링크를 CSS로 숨깁니다."
+    "message": "댓글, 댓글 입력란, '댓글 모두 보기' 링크를 한꺼번에 숨깁니다"
   },
   "feat_ig_notes_label": {
     "message": "노트 숨기기"
   },
   "feat_ig_notes_desc": {
-    "message": "DM 화면 상단의 노트(프로필 사진 위의 짧은 상태 메시지) 줄을 숨깁니다."
+    "message": "DM 화면 상단의 Notes(프로필 사진 위에 표시되는 짧은 상태 메시지) 줄을 숨깁니다"
   },
   "feat_ig_msgCounters_label": {
     "message": "읽지 않은 DM 뱃지 숨기기"
   },
   "feat_ig_msgCounters_desc": {
-    "message": "내비게이션의 읽지 않은 DM 수 뱃지(숫자가 있는 빨간 원)를 숨겨 알림 부담을 줄입니다."
+    "message": "내비게이션의 읽지 않은 DM 개수 배지(빨간 원 안의 숫자)를 숨깁니다"
   },
   "feat_ig_videoControls_label": {
     "message": "영상 탐색 막대 표시"
   },
   "feat_ig_videoControls_desc": {
-    "message": "영상 위치를 바꾸는 탐색 막대를 표시하고, 텍스트 입력란 밖에서는 Space로 재생을 일시정지하거나 재개합니다."
+    "message": "동영상에 탐색 바를 표시합니다. 동영상이 화면에 절반 이상 보이고 입력란과 버튼에 포커스가 없을 때 Space 키를 누르면 재생·일시정지합니다(그동안 Space로 페이지를 스크롤할 수 없습니다)"
   },
   "instagramVideoControlsAria": {
     "message": "영상 재생 컨트롤"
@@ -1280,25 +1277,36 @@
     "message": "이미지에 다운로드 버튼 표시"
   },
   "feat_ig_imageDownload_desc": {
-    "message": "마우스를 올리면 게시물 사진(피드 / 프로필 그리드 / 게시물 상세)의 왼쪽 위에 다운로드 버튼을 겹쳐 표시합니다. srcset에서 가장 큰 변형을 선택합니다."
+    "message": "사진에 마우스를 올리면(또는 키보드로 이동하면) 왼쪽 위에 저장 버튼을 표시합니다. 가장 큰 크기로 저장합니다"
   },
+  "instagramVideoControlsHint": { "message": "Space: 재생 / 일시정지" },
+  "imageDownloadFailed": { "message": "이미지를 저장하지 못했습니다" },
+  "imageDownloadButtonNamed": { "message": "이미지 다운로드: $NAME$", "placeholders": {"name":{"content":"$1"}} },
+  "instagramBlockedLabel": { "message": "Vuora가 동영상을 차단했습니다" },
+  "instagramBlockedPlay": { "message": "이 동영상 재생" },
+  "instagramRedirectNotice": { "message": "Vuora가 $TARGET$을(를) 열지 못하게 했습니다", "placeholders": {"target":{"content":"$1"}} },
+  "instagramRedirectNameReels": { "message": "Reels" },
+  "instagramRedirectNameExplore": { "message": "Explore" },
+  "instagramRedirectNameStories": { "message": "스토리" },
+  "instagramRedirectOpenOnce": { "message": "이번만 열기" },
+  "instagramRedirectDismiss": { "message": "닫기" },
   "feat_tt_hideComments_label": {
     "message": "댓글 숨기기"
   },
   "feat_tt_hideComments_desc": {
-    "message": "댓글 패널(플레이어 옆에 표시되는 댓글 목록), 댓글 아이콘 버튼, 댓글 수를 CSS로 숨깁니다."
+    "message": "동영상 페이지의 오른쪽 패널(댓글과 '추천')을 한꺼번에 숨기고, 댓글 아이콘과 개수도 숨깁니다"
   },
   "feat_tt_hideSuggested_label": {
     "message": "추천 계정 숨기기"
   },
   "feat_tt_hideSuggested_desc": {
-    "message": "추천 / 팔로잉 피드와 프로필에 삽입되는 \"추천 계정\" 영역을 CSS로 숨깁니다."
+    "message": "'추천 계정'을 숨깁니다. 동영상 페이지에서는 오른쪽 패널(댓글 포함)이 한꺼번에 숨겨집니다"
   },
   "feat_tt_imageDownload_label": {
     "message": "이미지에 다운로드 버튼 표시"
   },
   "feat_tt_imageDownload_desc": {
-    "message": "마우스를 올리면 사진 게시물과 영상 썸네일의 왼쪽 위에 다운로드 버튼을 겹쳐 표시합니다."
+    "message": "사진이나 동영상 썸네일에 마우스를 올리면(또는 키보드로 이동하면) 왼쪽 위에 저장 버튼을 표시합니다. 가장 큰 크기로 저장합니다"
   },
   "categoryXExtra": {
     "message": "추가 기능"

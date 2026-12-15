@@ -68,17 +68,85 @@ describe("image-downloader.js download", () => {
       assert.deepStrictEqual({ links: anchors(env).length, revoked: env.revokedUrls }, { links: 0, revoked: ["blob:test/1"] });
     });
 
-    it("marks the button busy and disabled while the download is in flight", async () => {
+    const state = (button) => ({
+      busy: button.classList.contains(ID.BUSY_CLASS),
+      ariaDisabled: button.getAttribute("aria-disabled"),
+      disabled: button.disabled,
+    });
+
+    it("marks the button busy with aria-disabled (never disabled, so focus stays) while in flight", async () => {
       const { env, img, button } = tiktok();
       const release = env.hold(U1);
       const pending = env.api.onDownloadClick(button, img);
-      const during = { busy: button.classList.contains(ID.BUSY_CLASS), disabled: button.disabled };
+      const during = state(button);
       release();
       await pending;
       assert.deepStrictEqual(
-        { during, after: { busy: button.classList.contains(ID.BUSY_CLASS), disabled: button.disabled } },
-        { during: { busy: true, disabled: true }, after: { busy: false, disabled: false } }
+        { during, after: state(button) },
+        {
+          during: { busy: true, ariaDisabled: "true", disabled: undefined },
+          after: { busy: false, ariaDisabled: null, disabled: undefined },
+        }
       );
+    });
+
+    it("shows a failed state, announces it in a status region, and restores itself", async () => {
+      const { env, img, button } = tiktok();
+      env.chrome.i18n.getMessage = (key) => (key === "imageDownloadFailed" ? "FAILED-TEXT" : "");
+      env.respondWith(U1, { ok: false, status: 500 });
+      await env.api.onDownloadClick(button, img);
+      const region = env.document.querySelector(".__cpa-img-dl-live");
+      const failed = {
+        cls: button.classList.contains("__cpa-img-dl-failed"),
+        text: region.textContent,
+        role: region.getAttribute("role"),
+        live: region.getAttribute("aria-live"),
+        icon: button.children[0].children[0].getAttribute("fill-rule"),
+      };
+      const reset = env.timers.filter((t) => t.ms === 3000).at(-1);
+      reset.fn();
+      assert.deepStrictEqual(
+        { failed, after: { cls: button.classList.contains("__cpa-img-dl-failed"), text: region.textContent, icon: button.children[0].children[0].getAttribute("fill-rule") } },
+        { failed: { cls: true, text: "FAILED-TEXT", role: "status", live: "polite", icon: "evenodd" }, after: { cls: false, text: "", icon: null } }
+      );
+    });
+
+    it("falls back to English for the failure message", async () => {
+      const { env, img, button } = tiktok();
+      env.respondWith(U1, { ok: false, status: 500 });
+      await env.api.onDownloadClick(button, img);
+      assert.equal(env.document.querySelector(".__cpa-img-dl-live").textContent, "Couldn't save the image");
+    });
+
+    it("fails visibly for an empty body and for a disallowed CDN", async () => {
+      const empty = tiktok();
+      empty.env.respondWith(U1, { blob: new Blob([]) });
+      await empty.env.api.onDownloadClick(empty.button, empty.img);
+      const blocked = tiktok();
+      blocked.img.currentSrc = "https://evil.example/a.jpg";
+      await blocked.env.api.onDownloadClick(blocked.button, blocked.img);
+      assert.deepStrictEqual(
+        [empty, blocked].map(({ button }) => button.classList.contains("__cpa-img-dl-failed")),
+        [true, true]
+      );
+    });
+
+    it("shows a brief done state after a successful download", async () => {
+      const { env, img, button } = tiktok();
+      await env.api.onDownloadClick(button, img);
+      const done = button.classList.contains("__cpa-img-dl-done");
+      env.timers.filter((t) => t.ms === 1500).at(-1).fn();
+      assert.deepStrictEqual({ done, after: button.classList.contains("__cpa-img-dl-done") }, { done: true, after: false });
+    });
+
+    it("shows no failed state when the feature is turned off mid-flight", async () => {
+      const { env, img, button } = tiktok();
+      const release = env.hold(U1);
+      const pending = env.api.onDownloadClick(button, img);
+      env.disable();
+      release();
+      await pending;
+      assert.equal(button.classList.contains("__cpa-img-dl-failed") || button.classList.contains("__cpa-img-dl-done"), false);
     });
 
     it("ignores a second click on the same image while one is in flight", async () => {

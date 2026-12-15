@@ -191,6 +191,18 @@ class FakeElement {
       this.children.push(node);
     }
   }
+  get nextElementSibling() {
+    const siblings = this.parentElement?.children ?? [];
+    return siblings[siblings.indexOf(this) + 1] ?? null;
+  }
+  insertAdjacentElement(position, node) {
+    if (position !== "afterend" || !this.parentElement) throw new Error(`未対応の位置: ${position}`);
+    node.remove();
+    const siblings = this.parentElement.children;
+    node.parentElement = this.parentElement;
+    siblings.splice(siblings.indexOf(this) + 1, 0, node);
+    return node;
+  }
   remove() {
     if (!this.parentElement) return;
     this.parentElement.children = this.parentElement.children.filter((child) => child !== this);

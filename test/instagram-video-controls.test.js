@@ -47,6 +47,8 @@ const createEnv = ({ runtimeId = "extension-id", messages = () => "" } = {}) => 
   const observers = [];
   const frames = [];
   const intervals = new Map();
+  const timeouts = new Map();
+  let timeoutSeq = 1;
   let subscription = null;
   const seam = loadContentScript("instagram-video-controls.js", {
     window, document, chrome,
@@ -65,11 +67,14 @@ const createEnv = ({ runtimeId = "extension-id", messages = () => "" } = {}) => 
     cancelAnimationFrame: () => { frames.length = 0; },
     setInterval: (callback, delay) => { const id = intervals.size + 1; intervals.set(id, { callback, delay }); return id; },
     clearInterval: (id) => intervals.delete(id),
+    setTimeout: (callback, delay) => { const id = timeoutSeq++; timeouts.set(id, { callback, delay }); return id; },
+    clearTimeout: (id) => timeouts.delete(id),
   }, SEAM);
+  const fireTimeouts = () => { for (const [id, timer] of [...timeouts]) { timeouts.delete(id); timer.callback(); } };
   const flushFrame = () => { const callback = frames.shift(); if (callback) callback(); };
   const env = {
     ...seam,
-    document, parent, video, chrome, windowListeners, observers, intervals, flushFrame,
+    document, parent, video, chrome, windowListeners, observers, intervals, timeouts, fireTimeouts, flushFrame,
     control: () => parent.querySelector(CONTROL),
     controlsIn: (el) => el.querySelectorAll(CONTROL),
     enable(extra = {}) {
@@ -637,6 +642,248 @@ describe("onKeyDown", () => {
     env.video.remove();
     const event = env.key("keydown");
     assert.equal(event.defaultPrevented, false);
+  });
+});
+
+describe("onKeyDown focus scope", () => {
+  const ready = () => {
+    const env = createEnv();
+    env.enable();
+    return env;
+  };
+  const handled = (env, target) => env.key("keydown", { target }).defaultPrevented;
+
+  for (const [name, target] of [
+    ["a button", () => tree("button")],
+    ["a link with href", () => tree("a", { href: "/p/x" })],
+    ["a div with role button", () => tree("div", { role: "button" })],
+    ["a div with role menuitem", () => tree("div", { role: "menuitem" })],
+    ["a div with tabindex 0", () => tree("div", { tabindex: "0" })],
+    ["a span inside a button", () => tree("button", {}, [tree("span")]).children[0]],
+  ]) {
+    it(`Space on ${name} is left to the page`, () => {
+      const env = ready();
+      assert.deepStrictEqual([handled(env, target()), env.video.paused], [false, false]);
+    });
+  }
+
+  it("Space on an anchor without href is handled", () => {
+    assert.equal(handled(ready(), tree("a")), true);
+  });
+
+  it("Space on a div with tabindex -1 is handled", () => {
+    assert.equal(handled(ready(), tree("div", { tabindex: "-1" })), true);
+  });
+
+  it("Space on the body is handled", () => {
+    const env = ready();
+    assert.equal(handled(env, env.document.body), true);
+  });
+
+  it("Space on the video itself is handled", () => {
+    const env = ready();
+    env.video.setAttribute("tabindex", "0");
+    assert.equal(handled(env, env.video), true);
+  });
+
+  it("Space on a button that wraps the controlled video is handled", () => {
+    const env = createEnv();
+    const wrapper = tree("div", { role: "button" });
+    env.parent.append(wrapper);
+    wrapper.append(env.video);
+    env.enable();
+    assert.equal(handled(env, wrapper), true);
+  });
+
+  it("Space on a focusable player overlay holding the control is handled", () => {
+    const env = createEnv();
+    const overlay = overlayOf({});
+    overlay.setAttribute("tabindex", "0");
+    env.parent.append(overlay);
+    env.enable();
+    assert.equal(handled(env, overlay), true);
+  });
+
+  it("Space on a button inside the player overlay is left to the page", () => {
+    const env = createEnv();
+    const overlay = overlayOf({});
+    const mute = tree("button");
+    overlay.append(mute);
+    env.parent.append(overlay);
+    env.enable();
+    assert.equal(handled(env, mute), false);
+  });
+});
+
+describe("range keyboard", () => {
+  const ready = () => {
+    const env = createEnv();
+    env.enable();
+    return { env, range: env.control().children[0] };
+  };
+  const press = (range, key, extra = {}) => {
+    const result = { defaultPrevented: false };
+    range.dispatch("keydown", { key, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false,
+      preventDefault() { result.defaultPrevented = true; }, ...extra });
+    return result;
+  };
+
+  it("ArrowRight seeks forward five seconds", () => {
+    const { env, range } = ready();
+    const event = press(range, "ArrowRight");
+    assert.deepStrictEqual([env.video.currentTime, range.value, event.defaultPrevented], [15, "15", true]);
+  });
+
+  it("ArrowLeft seeks back five seconds", () => {
+    const { env, range } = ready();
+    press(range, "ArrowLeft");
+    assert.equal(env.video.currentTime, 5);
+  });
+
+  it("Shift with an arrow seeks ten seconds", () => {
+    const { env, range } = ready();
+    press(range, "ArrowRight", { shiftKey: true });
+    assert.equal(env.video.currentTime, 20);
+  });
+
+  it("an arrow near the start clamps at zero", () => {
+    const { env, range } = ready();
+    env.video.currentTime = 2;
+    env.video.dispatch("timeupdate");
+    press(range, "ArrowLeft");
+    assert.equal(env.video.currentTime, 0);
+  });
+
+  it("an arrow near the end clamps at the duration", () => {
+    const { env, range } = ready();
+    env.video.currentTime = 118;
+    env.video.dispatch("timeupdate");
+    press(range, "ArrowRight");
+    assert.equal(env.video.currentTime, 120);
+  });
+
+  it("an arrow with Ctrl is left alone", () => {
+    const { env, range } = ready();
+    const event = press(range, "ArrowRight", { ctrlKey: true });
+    assert.deepStrictEqual([env.video.currentTime, event.defaultPrevented], [10, false]);
+  });
+
+  it("an arrow while the duration is unknown does not seek", () => {
+    const { env, range } = ready();
+    env.video.duration = NaN;
+    press(range, "ArrowRight");
+    assert.equal(env.video.currentTime, 10);
+  });
+
+  it("Home is left to the range", () => {
+    const { env, range } = ready();
+    const event = press(range, "Home");
+    assert.deepStrictEqual([env.video.currentTime, event.defaultPrevented], [10, false]);
+  });
+
+  for (const type of ["keydown", "keyup"]) {
+    for (const key of ["ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]) {
+      it(`${key} ${type} on the control does not bubble to the page`, () => {
+        const { env } = ready();
+        let stopped = false;
+        env.control().dispatch(type, { key, stopPropagation() { stopped = true; } });
+        assert.equal(stopped, true);
+      });
+    }
+  }
+
+  it("another key keeps bubbling", () => {
+    const { env } = ready();
+    let stopped = false;
+    env.control().dispatch("keydown", { key: "Tab", stopPropagation() { stopped = true; } });
+    assert.equal(stopped, false);
+  });
+});
+
+describe("title, article allow and idle", () => {
+  it("the control has a title with the Space hint", () => {
+    const env = createEnv();
+    env.enable();
+    assert.equal(env.control().title, "Space: play / pause");
+  });
+
+  it("the title uses the localized hint", () => {
+    const env = createEnv({ messages: (key) => `msg:${key}` });
+    env.enable();
+    assert.equal(env.control().title, "msg:instagramVideoControlsHint");
+  });
+
+  it("an article allowed by the user gets a control even with blockVideos ON", () => {
+    const env = createEnv();
+    env.parent.localName = "article";
+    env.parent.classList.add(C.ARTICLE_ALLOW_CLASS);
+    env.enable({ blockVideos: true });
+    assert.notEqual(env.control(), null);
+  });
+
+  it("Space works on an allowed article with blockVideos ON", () => {
+    const env = createEnv();
+    env.parent.localName = "article";
+    env.parent.classList.add(C.ARTICLE_ALLOW_CLASS);
+    env.enable({ blockVideos: true });
+    env.key("keydown");
+    assert.equal(env.video.paused, true);
+  });
+
+  const IDLE = C.VIDEO_CONTROL_CLASS + "-idle";
+
+  it("a playing video fades the control after the idle delay", () => {
+    const env = createEnv();
+    env.enable();
+    assert.deepStrictEqual([[...env.timeouts.values()].map((timer) => timer.delay), env.control().classList.contains(IDLE)], [[2500], false]);
+    env.fireTimeouts();
+    assert.equal(env.control().classList.contains(IDLE), true);
+  });
+
+  it("a pause shows the control and starts no timer", () => {
+    const env = createEnv();
+    env.enable();
+    env.fireTimeouts();
+    env.video.paused = true;
+    env.video.dispatch("pause");
+    assert.deepStrictEqual([env.control().classList.contains(IDLE), env.timeouts.size], [false, 0]);
+  });
+
+  it("a paused video never fades", () => {
+    const env = createEnv();
+    env.video.paused = true;
+    env.enable();
+    assert.equal(env.timeouts.size, 0);
+  });
+
+  it("a pointer move over the container shows the control again", () => {
+    const env = createEnv();
+    env.enable();
+    env.fireTimeouts();
+    env.parent.dispatch("pointermove");
+    assert.deepStrictEqual([env.control().classList.contains(IDLE), env.timeouts.size], [false, 1]);
+  });
+
+  it("focus inside the control shows it again", () => {
+    const env = createEnv();
+    env.enable();
+    env.fireTimeouts();
+    env.control().dispatch("focusin");
+    assert.equal(env.control().classList.contains(IDLE), false);
+  });
+
+  it("dragging keeps the control shown", () => {
+    const env = createEnv();
+    env.enable();
+    env.control().children[0].dispatch("pointerdown", { pointerId: 1 });
+    assert.deepStrictEqual([env.control().classList.contains(IDLE), env.timeouts.size], [false, 0]);
+  });
+
+  it("disabling clears the idle timer and the container listeners", () => {
+    const env = createEnv();
+    env.enable();
+    env.disable();
+    assert.deepStrictEqual([env.timeouts.size, env.parent.listenerCount("pointermove")], [0, 0]);
   });
 });
 

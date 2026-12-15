@@ -51,14 +51,8 @@ html.__cpa-ig-explore [aria-label="発見"] {
  * 左サイドバーの「検索パネルを開く」ボタン (Search panel toggle) に対応する。
  * 日本語 UI では Explore = 「発見」/ Search = 「検索」と別ラベルなので、
  * Explore 削除セレクタに含めると Search パネルボタンを誤って隠してしまう。 */
-/* モバイルナビ: 虫眼鏡アイコンの SVG points 形状 */
-@media only screen and (max-width: 768px) {
-  html.__cpa-ig-explore svg:has(polyline[points^="13.941 13.953"]),
-  html.__cpa-ig-explore svg:has(polyline[points^="13.941 13.953"]) * {
-    fill: transparent !important;
-    opacity: 0;
-  }
-}
+/* モバイルナビの虫眼鏡アイコンは `a[href="/explore/"]` のリンクごと上のルールで非表示になる。
+ * SVG だけを透明にする旧ルールは、見えない押せる領域（検索ボタンなど Explore 以外）を残す恐れがあったため廃止した。 */
 
 /* =============================================================
    3. ストーリー段非表示（ホームフィード）
@@ -82,13 +76,9 @@ html.__cpa-ig-stories-all section[role="dialog"] [aria-label*="Story"],
 html.__cpa-ig-stories-all section[role="dialog"] [aria-label*="ストーリー"] {
   display: none !important;
 }
-/* dialog 内のストーリー UI（reaction バー、進行 progress 等） */
-html.__cpa-ig-stories-all [role="dialog"] [aria-label="Like"],
-html.__cpa-ig-stories-all [role="dialog"] [aria-label="Share"],
-html.__cpa-ig-stories-all [role="dialog"] [aria-label="Send"] {
-  pointer-events: none !important;
-  opacity: 0.3;
-}
+/* 旧: dialog 内の Like / Share / Send を薄くするルールは、ストーリー以外の投稿モーダルの
+ * ボタンまで薄くし（pointer-events は子 SVG にしか効かず見た目と挙動も食い違う）、CSS だけでは
+ * ストーリー閲覧に限定できないため廃止した。ストーリーは URL リダイレクトが本体。 */
 
 /* =============================================================
    5. Threads 誘導非表示（サイドバー / モバイル下部ナビ）
@@ -121,37 +111,74 @@ html.__cpa-ig-vanity .__cpa-ig-hide-counter {
 /* =============================================================
    7. 投稿内の動画ブロック
    ============================================================= */
-html.__cpa-ig-block-videos article video {
+/* 利用者が「この動画を再生」で解除した記事（__cpa-ig-article-allow）は動画を隠さない。 */
+html.__cpa-ig-block-videos article:not(.__cpa-ig-article-allow) video {
   display: none !important;
 }
 /* JS の markArticlesContainingVideo() が <article> に付与するマーカー */
-html.__cpa-ig-block-videos article.__cpa-ig-article-video [aria-label="Toggle audio"],
-html.__cpa-ig-block-videos article.__cpa-ig-article-video [aria-label="Play"],
-html.__cpa-ig-block-videos article.__cpa-ig-article-video [aria-label="Pause"],
-html.__cpa-ig-block-videos article.__cpa-ig-article-video [aria-label="再生"],
-html.__cpa-ig-block-videos article.__cpa-ig-article-video [aria-label="一時停止"],
-html.__cpa-ig-block-videos article.__cpa-ig-article-video [aria-label="ミュート"] {
+html.__cpa-ig-block-videos article.__cpa-ig-article-video:not(.__cpa-ig-article-allow) [aria-label="Toggle audio"],
+html.__cpa-ig-block-videos article.__cpa-ig-article-video:not(.__cpa-ig-article-allow) [aria-label="Play"],
+html.__cpa-ig-block-videos article.__cpa-ig-article-video:not(.__cpa-ig-article-allow) [aria-label="Pause"],
+html.__cpa-ig-block-videos article.__cpa-ig-article-video:not(.__cpa-ig-article-allow) [aria-label="再生"],
+html.__cpa-ig-block-videos article.__cpa-ig-article-video:not(.__cpa-ig-article-allow) [aria-label="一時停止"],
+html.__cpa-ig-block-videos article.__cpa-ig-article-video:not(.__cpa-ig-article-allow) [aria-label="ミュート"] {
   display: none !important;
 }
-html.__cpa-ig-block-videos article.__cpa-ig-article-video {
-  position: relative;
-  overflow: hidden;
+/* 動画の枠だけを置き換える表示（JS が video の隣へ挿入）。記事全体は覆わず、投稿者・キャプション・
+   操作列はそのまま使える。背景と文字は常にこの組で指定し、Instagram の配色変数には依存しない
+   （通常 17:1 以上、ボタン枠・文字とも 4.5:1 以上）。 */
+.__cpa-ig-blocked-note {
+  display: none;
 }
-/* 動画があった場所をプレースホルダーに置換。
-   背景色は Instagram が公開している theme-aware な `--ig-secondary-background`
-   （RGB triple）を借用してダーク/ライトに自動追従させる。変数未定義の旧 IG ビルド
-   向けに `rgb(244, 244, 244)` (= #f4f4f4) をフォールバック値として保持。 */
-html.__cpa-ig-block-videos article.__cpa-ig-article-video::after {
-  content: "🎬";
-  position: absolute;
+html.__cpa-ig-block-videos article:not(.__cpa-ig-article-allow) .__cpa-ig-blocked-note {
+  box-sizing: border-box;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  inset: 0;
-  background-color: rgb(var(--ig-secondary-background, 244, 244, 244));
-  font-size: 2rem;
-  opacity: 0.6;
-  pointer-events: none;
+  gap: 12px;
+  width: 100%;
+  /* 同寸で重なる純正の操作 overlay より手前に出し、マウスでも押せるようにする。 */
+  position: relative;
+  z-index: 1;
+  min-height: 200px;
+  padding: 24px 16px;
+  background: #f0f0f2;
+  color: #1c1c1e;
+  text-align: center;
+  font: 400 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.__cpa-ig-blocked-note-btn,
+.__cpa-ig-notice-btn {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: 600 14px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+/* フォーカスは二重リング（内側に背景色の隙間、外側に文字色の輪郭）。 */
+.__cpa-ig-blocked-note-btn:focus-visible,
+.__cpa-ig-notice-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #0b0b0d;
+}
+.__cpa-ig-blocked-note-btn:focus-visible {
+  box-shadow: 0 0 0 2px #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  html.__cpa-ig-block-videos article:not(.__cpa-ig-article-allow) .__cpa-ig-blocked-note {
+    background: #262629;
+    color: #f5f5f7;
+  }
+  .__cpa-ig-blocked-note-btn:focus-visible {
+    box-shadow: 0 0 0 2px #000000;
+  }
 }
 
 /* =============================================================
@@ -213,6 +240,44 @@ html.__cpa-ig-notes [aria-label="ノート"] {
 /* DM 入口リンク内のバッジだけを対象にし、未読スレッドやリンク自体は残す。 */
 html.__cpa-ig-msg-counters a[href="/direct/inbox/"] [aria-label*="unread" i],
 html.__cpa-ig-msg-counters a[href="/direct/inbox/"] [aria-label*="new message" i],
-html.__cpa-ig-msg-counters a[href="/direct/inbox/"] [aria-label*="未読"] {
+html.__cpa-ig-msg-counters a[href="/direct/inbox/"] [aria-label*="未読"],
+/* 言語に依存しない構造判定: JS が DM 入口リンク内の数字だけのバッジへ付けるマーカー */
+html.__cpa-ig-msg-counters .__cpa-ig-msg-badge {
   display: none !important;
+}
+
+/* =============================================================
+   11. リダイレクト通知（Reels / Explore / Stories をホームへ飛ばした理由と回避手段）
+   ============================================================= */
+/* JS が body 直下へ 1 回だけ挿入し、閉じる・自動クローズ・機能 OFF で撤去する。動きは使わない。 */
+.__cpa-ig-notice {
+  box-sizing: border-box;
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 2147483000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 12px;
+  border: 1px solid #5a5a60;
+  border-radius: 12px;
+  background: #1c1c1e;
+  color: #ffffff;
+  font: 400 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+.__cpa-ig-notice-text {
+  padding: 0 4px;
+}
+/* モバイルは下部ナビの上に出す。 */
+@media only screen and (max-width: 768px) {
+  .__cpa-ig-notice {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
 }

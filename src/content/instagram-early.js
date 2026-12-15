@@ -77,10 +77,24 @@
   // ⚠️ MUST SYNC with `src/content/instagram-cleaner.js` checkUrlRedirect の REELS_RE / EXPLORE_RE / STORIES_RE:
   // 同じ regex を使って document_start と document_idle の両経路で同じ URL を判定する。
   // 片方だけ書き換えると「early では redirect されたが cleaner では戻る」など整合性が崩れる。
-  const REELS_RE = /^\/reels?(\/|$)/i;
-  const EXPLORE_RE = /^\/explore(\/|$)/i;
+  // 対象は Reels のフィード本体（`/reels/`）と Explore のトップ（`/explore/`）だけ。個別リール・タグ・場所・検索は飛ばさない。
+  const REELS_RE = /^\/reels\/?$/i;
+  const EXPLORE_RE = /^\/explore\/?$/i;
   const STORIES_RE = /^\/stories(\/|$)/i;
-  if (REELS_RE.test(path) || EXPLORE_RE.test(path) || STORIES_RE.test(path)) {
+  const redirectFeature = REELS_RE.test(path) ? "reels"
+    : EXPLORE_RE.test(path) ? "explore"
+    : STORIES_RE.test(path) ? "storiesAll" : null;
+  // 「今回だけ開く」で許可された間（sessionStorage の機能名 → 期限 ms）はその機能を飛ばさない。
+  // キー名と形式は actions.js の InstagramCleaner.REDIRECT_ALLOW_KEY / REDIRECT_FLAG_KEY と同じ。
+  const isRedirectAllowed = (feature) => {
+    try {
+      const map = JSON.parse(sessionStorage.getItem("__cpaIgRedirectAllow"));
+      return !!map && typeof map[feature] === "number" && map[feature] > Date.now();
+    } catch {
+      return false;
+    }
+  };
+  if (redirectFeature && !isRedirectAllowed(redirectFeature)) {
     const latestSettings = {};
     const onRedirectSettingsChanged = (changes, areaName) => {
       if (areaName !== "local") return;
@@ -96,19 +110,20 @@
         if (stored.instagramCleanerEnabled !== true) return;
         const feats = stored.instagramCleanerFeatures;
         if (!feats || typeof feats !== "object") return;
-        const shouldRedirect =
-          (REELS_RE.test(path) && feats.reels === true) ||
-          (EXPLORE_RE.test(path) && feats.explore === true) ||
-          (STORIES_RE.test(path) && feats.storiesAll === true);
+        const shouldRedirect = feats[redirectFeature] === true;
         const latest = { ...stored, ...latestSettings };
         const latestFeats = latest.instagramCleanerFeatures;
-        const stillEnabled = latest.instagramCleanerEnabled === true && latestFeats && (
-          (REELS_RE.test(path) && latestFeats.reels === true) ||
-          (EXPLORE_RE.test(path) && latestFeats.explore === true) ||
-          (STORIES_RE.test(path) && latestFeats.storiesAll === true)
-        );
+        const stillEnabled = latest.instagramCleanerEnabled === true && !!latestFeats &&
+          latestFeats[redirectFeature] === true;
         // 初回に有効だった遷移だけを実行し、後から届いた OFF / 削除を優先する。
-        if (shouldRedirect && stillEnabled) {
+        if (shouldRedirect && stillEnabled && !isRedirectAllowed(redirectFeature)) {
+          // 着地後に理由を通知するため、機能名と元のパスだけを保存する（失敗しても飛ばす）。
+          try {
+            sessionStorage.setItem(
+              "__cpaIgRedirect",
+              JSON.stringify({ feature: redirectFeature, path, time: Date.now() })
+            );
+          } catch {}
           try { location.replace("/"); }
           catch { location.href = "/"; }
         }

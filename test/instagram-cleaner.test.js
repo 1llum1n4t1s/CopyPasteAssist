@@ -20,16 +20,29 @@ const C = G.InstagramCleaner;
 const SEAM = `{ checkI18nWatchdog, sweepOnce, getPublicCommentId, isConfirmedCommentItem, isEmptyCommentLoader,
   markCommentElements, markCounterButtons, checkUrlRedirect }`;
 
-const createEnv = ({ pathname = "/", runtimeId = "extension-id" } = {}) => {
+const createEnv = ({ pathname = "/", runtimeId = "extension-id", initialSession = {}, messages = {} } = {}) => {
   const document = createDocument();
   const window = {};
   window.top = window;
-  const chrome = { runtime: { id: runtimeId } };
+  const session = new Map(Object.entries(initialSession));
+  window.sessionStorage = {
+    getItem: (key) => (session.has(key) ? session.get(key) : null),
+    setItem: (key, value) => session.set(key, String(value)),
+    removeItem: (key) => session.delete(key),
+  };
+  const windowListeners = [];
+  window.addEventListener = (type, listener) => windowListeners.push({ type, listener });
+  const chrome = {
+    runtime: { id: runtimeId },
+    i18n: { getMessage: (key, substitution) => (messages[key] ? messages[key].replace("$1", substitution ?? "") : "") },
+  };
   const redirects = [];
   const hrefs = [];
+  const assigns = [];
   const location = {
     pathname,
     replace: (value) => redirects.push(value),
+    assign: (value) => assigns.push(value),
     set href(value) { hrefs.push(value); },
   };
   window.location = location;
@@ -55,7 +68,8 @@ const createEnv = ({ pathname = "/", runtimeId = "extension-id" } = {}) => {
   const delays = (map) => [...map.values()].map((timer) => timer.delay);
   return {
     ...seam,
-    document, chrome, location, redirects, hrefs, warnings, observers, intervals,
+    window, document, chrome, location, redirects, hrefs, assigns, session, warnings, observers, intervals, timeouts,
+    pagehide: () => windowListeners.filter((item) => item.type === "pagehide").forEach((item) => item.listener()),
     root: document.documentElement,
     mount: (...nodes) => document.body.append(...nodes),
     update: (active, features = {}) => subscription.onUpdate({ active, features: C.mergeFeatures(features) }),
@@ -550,7 +564,8 @@ describe("markCommentElements", () => {
 
   describe("view-all link", () => {
     const marks = (text, children = []) => {
-      const a = link("/p/SC/comments/", children, text);
+      // 文言だけで判定する経路を確かめるため、コメント一覧ページの href は持たせない。
+      const a = link("/p/SC/", children, text);
       run(articleWith(a));
       return a.classList.contains(C.COMMENT_VIEW_CLASS);
     };
@@ -971,11 +986,54 @@ describe("checkUrlRedirect", () => {
     return env;
   };
 
-  for (const pathname of ["/reels/SC/", "/reel/SC/", "/reels", "/Reels/SC/"]) {
+  for (const pathname of ["/reels/", "/reels", "/Reels/"]) {
     it(`reels ON at ${pathname}`, () => {
       assert.deepStrictEqual(at(pathname, { reels: true }).redirects, ["/"]);
     });
   }
+
+  for (const pathname of ["/reels/SC/", "/reel/SC/"]) {
+    it(`reels ON at the single reel ${pathname} does not redirect`, () => {
+      assert.deepStrictEqual(at(pathname, { reels: true }).redirects, []);
+    });
+  }
+
+  for (const pathname of ["/explore/tags/cat/", "/explore/locations/1/x/", "/explore/search/"]) {
+    it(`explore ON at ${pathname} does not redirect`, () => {
+      assert.deepStrictEqual(at(pathname, { explore: true }).redirects, []);
+    });
+  }
+
+  it("the redirect saves a flag with the feature and the path", () => {
+    const env = at("/stories/someone/1/", { storiesAll: true });
+    const flag = JSON.parse(env.session.get(C.REDIRECT_FLAG_KEY));
+    assert.deepStrictEqual([flag.feature, flag.path, typeof flag.time], ["storiesAll", "/stories/someone/1/", "number"]);
+  });
+
+  it("a valid allowance for the feature skips the redirect and the flag", () => {
+    const env = createEnv({ initialSession: { [C.REDIRECT_ALLOW_KEY]: JSON.stringify({ reels: Date.now() + 60000 }) } });
+    env.update(true, { reels: true });
+    env.location.pathname = "/reels/";
+    env.checkUrlRedirect();
+    assert.deepStrictEqual([env.redirects, env.session.has(C.REDIRECT_FLAG_KEY)], [[], false]);
+  });
+
+  it("an allowance for another feature does not skip the redirect", () => {
+    const env = createEnv({ initialSession: { [C.REDIRECT_ALLOW_KEY]: JSON.stringify({ explore: Date.now() + 60000 }) } });
+    env.update(true, { reels: true });
+    env.location.pathname = "/reels/";
+    env.checkUrlRedirect();
+    assert.deepStrictEqual(env.redirects, ["/"]);
+  });
+
+  it("session storage that throws still redirects", () => {
+    const env = createEnv();
+    env.update(true, { reels: true });
+    env.location.pathname = "/reels/";
+    Object.defineProperty(env.window, "sessionStorage", { get() { throw new Error("denied"); } });
+    env.checkUrlRedirect();
+    assert.deepStrictEqual(env.redirects, ["/"]);
+  });
 
   it("explore ON at the explore page", () => {
     assert.deepStrictEqual(at("/explore/", { explore: true }).redirects, ["/"]);
@@ -1061,12 +1119,26 @@ describe("instagram-cleaner.css", () => {
     assert.doesNotMatch(css, /article\.__cpa-ig-article-video\s+button\[type=["']button["']\]/);
   });
 
-  it("hides the play control of a video post by its label", () => {
-    assert.match(css, /article\.__cpa-ig-article-video \[aria-label="Play"\]/);
+  it("hides the play control of a video post by its label, except in an allowed post", () => {
+    assert.match(css, /article\.__cpa-ig-article-video:not\(\.__cpa-ig-article-allow\) \[aria-label="Play"\]/);
   });
 
-  it("hides videos only inside posts", () => {
-    assert.match(css, /html\.__cpa-ig-block-videos article video\s*\{/);
+  it("hides videos only inside posts that are not allowed", () => {
+    assert.match(css, /html\.__cpa-ig-block-videos article:not\(\.__cpa-ig-article-allow\) video\s*\{/);
+  });
+
+  it("no longer covers the whole post with a pseudo element or an emoji", () => {
+    assert.doesNotMatch(css, /article\.__cpa-ig-article-video::after/);
+    assert.doesNotMatch(css, /🎬/);
+  });
+
+  it("no longer dims the Like, Share and Send buttons of every dialog", () => {
+    assert.doesNotMatch(css, /\[role="dialog"\] \[aria-label="Like"\]/);
+  });
+
+  it("keeps the notice and the blocked note buttons at 44px with a double focus ring", () => {
+    assert.match(css, /\.__cpa-ig-notice-btn\s*\{[^}]*min-height: 44px/);
+    assert.match(css, /\.__cpa-ig-notice-btn:focus-visible\s*\{[^}]*outline:[^}]*box-shadow/);
   });
 
   it("never hides every video on the page", () => {
@@ -1075,6 +1147,327 @@ describe("instagram-cleaner.css", () => {
 
   it("scopes the unread badge rules to the inbox link", () => {
     const counters = css.split("\n").filter((line) => line.startsWith("html.__cpa-ig-msg-counters"));
-    assert.deepStrictEqual(counters.map((line) => line.includes('a[href="/direct/inbox/"] [aria-label')), [true, true, true]);
+    assert.deepStrictEqual(counters.map((line) => line.includes('a[href="/direct/inbox/"] [aria-label')), [true, true, true, false]);
+    assert.match(counters[3], /^html\.__cpa-ig-msg-counters \.__cpa-ig-msg-badge/);
+  });
+});
+
+describe("redirect pure functions", () => {
+  for (const [pathname, expected] of [
+    ["/reels/", "reels"], ["/reels", "reels"], ["/Reels/", "reels"], ["/reels/SC/", null], ["/reel/SC/", null], ["/reelsfoo/", null],
+    ["/explore/", "explore"], ["/explore", "explore"], ["/explore/tags/cat/", null], ["/explore/search/", null], ["/explore/locations/1/x/", null],
+    ["/stories/a/1/", "storiesAll"], ["/stories", "storiesAll"], ["/storiesfoo/", null], ["/", null], [undefined, null],
+  ]) {
+    it(`redirectFeatureForPath(${pathname})`, () => {
+      assert.equal(C.redirectFeatureForPath(pathname), expected);
+    });
+  }
+
+  it("parseRedirectFlag accepts a fresh flag and rejects stale, future, malformed and foreign ones", () => {
+    const now = 1_000_000;
+    const flag = (value) => C.parseRedirectFlag(JSON.stringify(value), now);
+    assert.deepStrictEqual(
+      [
+        flag({ feature: "reels", path: "/reels/", time: now - 29000 }),
+        flag({ feature: "reels", path: "/reels/", time: now - 31000 }),
+        flag({ feature: "reels", path: "/reels/", time: now + 5 }),
+        flag({ feature: "explore", path: "/reels/", time: now }),
+        flag({ feature: "reels", path: "https://x.example/reels/", time: now }),
+        C.parseRedirectFlag("not json", now),
+        C.parseRedirectFlag(null, now),
+      ],
+      [{ feature: "reels", path: "/reels/" }, null, null, null, null, null, null]
+    );
+  });
+
+  it("addRedirectAllow keeps live allowances, drops expired ones and sets a 10 minute expiry", () => {
+    const now = 5000;
+    const next = JSON.parse(C.addRedirectAllow(JSON.stringify({ explore: now + 1, reels: now - 1 }), "storiesAll", now));
+    assert.deepStrictEqual(next, { explore: now + 1, storiesAll: now + 600000 });
+  });
+
+  it("isRedirectAllowed is per feature and ends at the expiry", () => {
+    const raw = JSON.stringify({ reels: 100 });
+    assert.deepStrictEqual(
+      [C.isRedirectAllowed(raw, "reels", 99), C.isRedirectAllowed(raw, "reels", 100), C.isRedirectAllowed(raw, "explore", 1), C.isRedirectAllowed("{", "reels", 1)],
+      [true, false, false, false]
+    );
+  });
+
+  it("isMessageBadgeText accepts counts only", () => {
+    assert.deepStrictEqual(["3", "99+", " 12 ", "Messages", "1234", ""].map((t) => C.isMessageBadgeText(t)), [true, true, true, false, false, false]);
+  });
+});
+
+describe("redirect notice", () => {
+  const flagFor = (feature, pathname, time = Date.now()) => ({ [C.REDIRECT_FLAG_KEY]: C.buildRedirectFlag(feature, pathname, time) });
+  const landed = (feature = "reels", pathname = "/reels/", options = {}) => {
+    const env = createEnv({ initialSession: flagFor(feature, pathname), ...options });
+    env.update(true, { [feature]: true });
+    return env;
+  };
+  const noticeOf = (env) => env.document.body.children.find((el) => el.classList.contains(C.REDIRECT_NOTICE_CLASS));
+  const buttons = (env) => noticeOf(env).querySelectorAll("button");
+
+  it("shows one status message and two real buttons under the body with fallback English text", () => {
+    const env = landed("reels");
+    const notice = noticeOf(env);
+    assert.deepStrictEqual(
+      [notice.querySelectorAll('[role="status"]')[0].textContent, buttons(env).map((b) => [b.localName, b.textContent])],
+      ["Vuora kept Reels from opening", [["button", "Open this time"], ["button", "Close"]]]
+    );
+  });
+
+  it("uses the localized messages with the feature name", () => {
+    const messages = { instagramRedirectNotice: "Vuora が $1 を開かないようにしました", instagramRedirectNameExplore: "Explore" };
+    const env = landed("explore", "/explore/", { messages });
+    assert.equal(noticeOf(env).querySelectorAll('[role="status"]')[0].textContent, "Vuora が Explore を開かないようにしました");
+  });
+
+  it("consumes the flag so that the notice shows only once", () => {
+    const env = landed();
+    env.update(true, { reels: true, vanity: true });
+    assert.deepStrictEqual([env.session.has(C.REDIRECT_FLAG_KEY), env.document.body.children.length], [false, 1]);
+  });
+
+  it("shows nothing without a flag", () => {
+    const env = createEnv();
+    env.update(true, { reels: true });
+    assert.equal(noticeOf(env), undefined);
+  });
+
+  it("shows nothing for a flag older than 30 seconds", () => {
+    const env = createEnv({ initialSession: flagFor("reels", "/reels/", Date.now() - 31000) });
+    env.update(true, { reels: true });
+    assert.equal(noticeOf(env), undefined);
+  });
+
+  it("shows nothing for a flag whose path does not belong to the feature", () => {
+    const env = createEnv({ initialSession: flagFor("reels", "//evil.example/reels/") });
+    env.update(true, { reels: true });
+    assert.equal(noticeOf(env), undefined);
+  });
+
+  it("shows nothing when the feature is off", () => {
+    const env = createEnv({ initialSession: flagFor("reels", "/reels/") });
+    env.update(true, { explore: true });
+    assert.equal(noticeOf(env), undefined);
+  });
+
+  it("shows nothing while the master is off and keeps the flag", () => {
+    const env = createEnv({ initialSession: flagFor("reels", "/reels/") });
+    env.update(false, { reels: true });
+    assert.deepStrictEqual([noticeOf(env), env.session.has(C.REDIRECT_FLAG_KEY)], [undefined, true]);
+  });
+
+  it("shows nothing on a page that would itself be redirected", () => {
+    const env = createEnv({ pathname: "/reels/", initialSession: flagFor("reels", "/reels/") });
+    env.update(true, { reels: true });
+    assert.equal(noticeOf(env), undefined);
+  });
+
+  it("Open this time stores an allowance, removes the notice and opens the original path", () => {
+    const env = landed("storiesAll", "/stories/someone/1/");
+    buttons(env)[0].dispatch("click");
+    const allow = JSON.parse(env.session.get(C.REDIRECT_ALLOW_KEY));
+    assert.deepStrictEqual(
+      [env.assigns, noticeOf(env), allow.storiesAll > Date.now(), allow.storiesAll <= Date.now() + C.REDIRECT_ALLOW_TTL_MS],
+      [["/stories/someone/1/"], undefined, true, true]
+    );
+  });
+
+  it("Close removes the notice without an allowance", () => {
+    const env = landed();
+    buttons(env)[1].dispatch("click");
+    assert.deepStrictEqual([noticeOf(env), env.session.has(C.REDIRECT_ALLOW_KEY), env.assigns], [undefined, false, []]);
+  });
+
+  it("closes itself after 12 seconds", () => {
+    const env = landed();
+    env.runTimeout(12000);
+    assert.equal(noticeOf(env), undefined);
+  });
+
+  it("hover or focus keeps it open and leaving restarts the timer", () => {
+    const env = landed();
+    const notice = noticeOf(env);
+    notice.dispatch("mouseenter");
+    const paused = env.timeoutDelays().includes(12000);
+    notice.dispatch("mouseleave");
+    assert.deepStrictEqual([paused, env.timeoutDelays().includes(12000)], [false, true]);
+  });
+
+  it("turning the feature off removes the notice and its timer", () => {
+    const env = landed();
+    env.update(true, { vanity: true });
+    assert.deepStrictEqual([noticeOf(env), env.timeoutDelays().includes(12000)], [undefined, false]);
+  });
+
+  it("turning the master off removes the notice", () => {
+    const env = landed();
+    env.update(false);
+    assert.equal(noticeOf(env), undefined);
+  });
+
+  it("an invalid context removes the notice", () => {
+    const env = landed();
+    env.chrome.runtime.id = undefined;
+    env.runIntervals();
+    assert.equal(noticeOf(env), undefined);
+  });
+
+  it("pagehide removes the notice", () => {
+    const env = landed();
+    env.pagehide();
+    assert.equal(noticeOf(env), undefined);
+  });
+});
+
+describe("blocked video note", () => {
+  const post = () => {
+    const video = tree("video");
+    video.pause = () => { video.paused = true; };
+    video.play = () => { video.paused = false; return Promise.resolve(); };
+    const frame = tree("div", {}, [video]);
+    const article = articleWith(frame);
+    return { video, frame, article };
+  };
+  const noteOf = (frame) => frame.children.find((el) => el.classList.contains(C.BLOCKED_NOTE_CLASS));
+
+  it("inserts a note with a label and a real button right after the video, once", () => {
+    const env = createEnv();
+    const { video, frame, article } = post();
+    env.mount(article);
+    env.update(true, { blockVideos: true });
+    env.sweepOnce();
+    const note = noteOf(frame);
+    assert.deepStrictEqual(
+      [frame.children[1] === note, frame.children.length, note.children.map((el) => [el.localName, el.textContent]), video.paused],
+      [true, 2, [["span", "Video blocked by Vuora"], ["button", "Play this video"]], true]
+    );
+  });
+
+  it("marks the article and leaves the post header and actions untouched", () => {
+    const env = createEnv();
+    const { article } = post();
+    const header = tree("header");
+    article.append(header);
+    env.mount(article);
+    env.update(true, { blockVideos: true });
+    assert.deepStrictEqual([article.classList.contains(C.ARTICLE_VIDEO_CLASS), header.children.length], [true, 0]);
+  });
+
+  it("Play this video allows only that article, removes the note and plays", () => {
+    const env = createEnv();
+    const first = post();
+    const second = post();
+    env.mount(first.article, second.article);
+    env.update(true, { blockVideos: true });
+    noteOf(first.frame).querySelectorAll("button")[0].dispatch("click");
+    assert.deepStrictEqual(
+      [first.article.classList.contains(C.ARTICLE_ALLOW_CLASS), noteOf(first.frame), first.video.paused,
+        second.article.classList.contains(C.ARTICLE_ALLOW_CLASS), noteOf(second.frame) !== undefined],
+      [true, undefined, false, false, true]
+    );
+  });
+
+  it("an allowed article is neither paused again nor given a new note", () => {
+    const env = createEnv();
+    const { video, frame, article } = post();
+    env.mount(article);
+    env.update(true, { blockVideos: true });
+    noteOf(frame).querySelectorAll("button")[0].dispatch("click");
+    env.sweepOnce();
+    env.document.dispatch("play", { target: video });
+    assert.deepStrictEqual([video.paused, noteOf(frame)], [false, undefined]);
+  });
+
+  it("the click does not reach the host handlers", () => {
+    const env = createEnv();
+    const { frame, article } = post();
+    env.mount(article);
+    env.update(true, { blockVideos: true });
+    const calls = [];
+    noteOf(frame).querySelectorAll("button")[0].dispatch("click", { preventDefault: () => calls.push("prevent"), stopPropagation: () => calls.push("stop") });
+    assert.deepStrictEqual(calls, ["prevent", "stop"]);
+  });
+
+  it("turning blockVideos off removes the notes, the allowance and the marker", () => {
+    const env = createEnv();
+    const { frame, article } = post();
+    env.mount(article);
+    env.update(true, { blockVideos: true });
+    noteOf(frame).querySelectorAll("button")[0].dispatch("click");
+    env.update(true, { blockVideos: false, vanity: true });
+    assert.deepStrictEqual([[...article.classList.values], frame.children.length], [[], 1]);
+  });
+
+  it("turning the master off removes the notes", () => {
+    const env = createEnv();
+    const { frame, article } = post();
+    env.mount(article);
+    env.update(true, { blockVideos: true });
+    env.update(false);
+    assert.deepStrictEqual([noteOf(frame), [...article.classList.values]], [undefined, []]);
+  });
+
+  it("a play that rejects does not throw", () => {
+    const env = createEnv();
+    const { video, frame, article } = post();
+    video.play = () => Promise.reject(new Error("NotAllowedError"));
+    env.mount(article);
+    env.update(true, { blockVideos: true });
+    assert.doesNotThrow(() => noteOf(frame).querySelectorAll("button")[0].dispatch("click"));
+  });
+});
+
+describe("message badge and comment link without language labels", () => {
+  it("hides a numeric badge in the inbox link and keeps the icon", () => {
+    const env = createEnv();
+    const icon = tree("svg");
+    const badgeText = tree("span", {}, [], "3");
+    const badge = tree("div", {}, [badgeText]);
+    env.mount(link("/direct/inbox/", [icon, badge]));
+    env.update(true, { msgCounters: true });
+    env.sweepOnce();
+    assert.deepStrictEqual([badge.classList.contains(C.MSG_BADGE_CLASS), icon.classList.contains(C.MSG_BADGE_CLASS)], [true, false]);
+  });
+
+  it("does not hide the wrapper that also holds the icon", () => {
+    const env = createEnv();
+    const wrapper = tree("div", {}, [tree("svg"), tree("span", {}, [], "12")]);
+    env.mount(link("/direct/inbox/", [wrapper]));
+    env.update(true, { msgCounters: true });
+    env.sweepOnce();
+    assert.equal(wrapper.classList.contains(C.MSG_BADGE_CLASS), false);
+  });
+
+  it("ignores text that is not a count", () => {
+    const env = createEnv();
+    const label = tree("span", {}, [], "Messages");
+    env.mount(link("/direct/inbox/", [label]));
+    env.update(true, { msgCounters: true });
+    env.sweepOnce();
+    assert.equal(label.classList.contains(C.MSG_BADGE_CLASS), false);
+  });
+
+  it("master OFF removes the badge marker", () => {
+    const env = createEnv();
+    const badge = tree("span", {}, [], "3");
+    env.mount(link("/direct/inbox/", [badge]));
+    env.update(true, { msgCounters: true });
+    env.sweepOnce();
+    env.update(false);
+    assert.equal(badge.classList.contains(C.MSG_BADGE_CLASS), false);
+  });
+
+  it("marks the link to a post's comment page whatever its language", () => {
+    const env = createEnv();
+    const comments = link("/p/SC/comments/", [], "Alle 12 Kommentare ansehen");
+    const other = link("/p/SC/", [], "Foto");
+    env.mount(articleWith(comments, other));
+    env.update(true, { comments: true });
+    env.markCommentElements();
+    assert.deepStrictEqual([comments.classList.contains(C.COMMENT_VIEW_CLASS), other.classList.contains(C.COMMENT_VIEW_CLASS)], [true, false]);
   });
 });

@@ -124,7 +124,7 @@ const StorageKeys = Object.freeze({
   /** ログイン中 Google アカウント一覧のキャッシュ（`{at, accounts}`、background 直書き）。
    *  probe は 1 アカウントあたり数十 KB の取得になるため、TTL 付きで使い回す。 */
   NOTEBOOK_LM_ACCOUNTS_CACHE: "notebookLmAccountsCache",
-  /** Amazon 定期おトク便ページの月別合計金額表示の有効/無効 */
+  /** Amazon 定期おトク便ページの配送ごとの合計金額表示の有効/無効 */
   AMAZON_DELIVERY_TOTAL_ENABLED: "amazonDeliveryTotalEnabled",
   /** Amazon 商品ページに「この商品が所属するランキングへ移動」ボタンを表示するか（オプトイン・デフォルト OFF） */
   AMAZON_RANKING_JUMP_ENABLED: "amazonRankingJumpEnabled",

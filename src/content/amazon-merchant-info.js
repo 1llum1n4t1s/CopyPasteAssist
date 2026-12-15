@@ -4,18 +4,20 @@
  * Amazon 商品ページ「販売元・出荷元バッジ」content script。
  *
  * `#merchantInfoFeature_feature_div` / `#fulfillerInfoFeature_feature_div` の 2 つの隠し div から
- * 販売元・出荷元の値を抽出し、商品情報の最上部に **クリック不可の情報バッジ**（`<span>` ベース）を
- * 挿入する。既存の「ランキングへ移動」ボタンが存在する場合はその右側に並べ、両機能 ON で横並びになる。
+ * 販売元・出荷元の値を抽出し、商品名と著者の下の共有の 1 行（`AmazonProductBar`）に **クリック不可の
+ * 情報タグ**（`<span>` ベース）を挿入する。「ランキングへ移動」リンクと同じ行に入り、並びは CSS の order で固定。
  *
  * 設計判断（AmazonRankingJump と同型）:
  *   - master トグル `amazonMerchantInfoEnabled` で制御（オプトイン・デフォルト OFF）
  *   - top frame 限定（広告 iframe で副作用を出さない）
  *   - `#merchantInfoFeature_feature_div` の存在で商品ページを自己ゲート
- *   - 純粋関数 `AmazonMerchantInfo.parseIsInternal` / `isAmazonOwnedName` は actions.js で
- *     test/actions.test.js から境界値テスト可能化
- *   - 表示は「販売: XXX / 出荷: YYY」の 2 段。Amazon 直販=緑バッジ / マーケット=オレンジ警告バッジ
- *   - 直販判定は (1) merchant-stats script の JSON `isInternal` を最優先、(2) 取れなければ販売元名で推定
- *   - クリック不可（`<span role="img">`）。`aria-label` で完全形をスクリーンリーダーに読み上げる
+ *   - 純粋関数 `AmazonMerchantInfo.parseIsInternal` / `isAmazonOwnedName` / `isAmazonDirectName` / `classify` は
+ *     actions.js で test/actions.test.js から境界値テスト可能化
+ *   - 表示は「見出し（Amazon 直販 など）+ 販売元・出荷元」の 1 行。種別は 4 つ:
+ *     Amazon 直販=緑 / マーケット出品・Amazon 出荷=薄い琥珀 / マーケット出品・出品者出荷=琥珀 / 判定不能=灰。
+ *     判定は色と絵文字だけに頼らず、見出しの文字とアイコンの形で伝える
+ *   - 直販判定は (1) merchant-stats script の JSON `isInternal` を最優先、(2) 取れなければ販売元名で決める
+ *   - クリック不可の平らなタグ（ボタンと形を分ける）。role / aria-label は付けず、見える文字を読み上げさせる
  *   - 外部送信ゼロ・純粋 DOM 操作
  *   - MutationObserver の disconnect → render → takeRecords → observe ガード + rAF coalesce
  *     で自己 DOM 書き戻しの無限ループを防ぐ
@@ -31,8 +33,6 @@
   let panelEl = null;
 
   const ROOT = AmazonMerchantInfo.ROOT_CLASS;
-  /** 隣に並べる相棒（既存のランキング移動ボタン）の root クラス。 */
-  const RANKING_ROOT = AmazonRankingJump.ROOT_CLASS;
 
   // /rere B1-007/B2-I002/D-002 修正: rAF coalesce + observer guard + context invalidation guard を
   // ScanRunner (src/lib/scan-runner.js) に集約。本ファイルは render / cleanup のみ残す。
@@ -101,124 +101,81 @@
       if (panelEl) removePanel();
       return;
     }
-    // 出荷元は fulfillerInfoFeature にあるが、Amazon 直販で出荷元が省略されているケースが多い。
-    // その場合は「販売元 = 出荷元」と推定（Amazon が同じ値で 1 値集約表示しているのと整合）。
-    const shipper = readValue(AmazonMerchantInfo.FULFILLER_DIV_ID) || seller;
+    // 出荷元は fulfillerInfoFeature にあるが、Amazon 直販では省略されることが多い。
+    // 取れないときに販売元と同じだと推定して事実のように見せず、出荷元は表示しない（null）。
+    const shipper = readValue(AmazonMerchantInfo.FULFILLER_DIV_ID);
 
-    // 直販判定: isInternal フラグを最優先（Amazon 自身が出す信頼できるフラグ）
-    const internal = readIsInternal();
-    let variant;
-    if (internal === true) {
-      variant = "amazon"; // 確実な直販 → 緑（信頼色）
-    } else if (internal === false) {
-      variant = "marketplace"; // 確実なマーケット → オレンジ（警告色）
-    } else {
-      // script 欠落で isInternal 不明。販売元名の部分一致は誤検知しうる（"Amazon Renewed Hub"
-      // 等のマーケット出品者を緑=信頼色に誤表示すると詐欺マーケット回避シグナルを裏切る）。
-      // 確実でない直販は緑を出さず中立グレー(unknown)に倒し、名前から Amazon らしさが無ければ
-      // マーケット警告(オレンジ)に倒す。/rere D-1
-      variant = AmazonMerchantInfo.isAmazonOwnedName(seller) ? "unknown" : "marketplace";
-    }
-
+    // 種別の判定は純粋関数に集約（isInternal フラグ最優先 → 取れなければ販売元名。判定の根拠は actions.js 側）。
+    const variant = AmazonMerchantInfo.classify({ internal: readIsInternal(), seller, shipper });
     upsertPanel(seller, shipper, variant);
   }
 
   // ---------- レンダリング ----------
+
+  /** 種別ごとの見出し（目に見える文字）。色や絵文字だけに頼らず、判定を文字で伝える。 */
+  function verdictText(variant) {
+    if (variant === "amazon") return ScanRunner.safeMsg("amazonMerchantInfoAriaAmazon", "Sold by Amazon");
+    if (variant === "fba") return ScanRunner.safeMsg("amazonMerchantInfoFba", "Marketplace seller, shipped by Amazon");
+    if (variant === "marketplace") return ScanRunner.safeMsg("amazonMerchantInfoAriaMarketplace", "Marketplace seller");
+    return ScanRunner.safeMsg("amazonMerchantInfoAriaUnknown", "Can't confirm Amazon sells this");
+  }
+
+  /** 販売元・出荷元の説明。同じ名前なら 1 つにまとめ、出荷元が取れないときは販売元だけを書く。 */
+  function detailText(seller, shipper) {
+    const soldBy = ScanRunner.safeMsg("amazonMerchantInfoSoldBy", "Sold by");
+    if (!shipper) return `${soldBy} ${seller}`;
+    if (shipper.trim().toLowerCase() === seller.trim().toLowerCase()) {
+      return `${ScanRunner.safeMsg("amazonMerchantInfoSoldShipsBy", "Sold and shipped by")} ${seller}`;
+    }
+    return `${soldBy} ${seller} / ${ScanRunner.safeMsg("amazonMerchantInfoShipsFrom", "Ships from")} ${shipper}`;
+  }
 
   function upsertPanel(seller, shipper, variant) {
     if (!panelEl) panelEl = buildPanel();
     if (!panelEl.isConnected) placePanel(panelEl);
 
     // variant 切替（CSS の data-variant attribute selector で色変更）
-    // amazon=緑(確実な直販) / marketplace=オレンジ(マーケット) / unknown=グレー(判定不能)
+    // amazon=緑(確実な直販) / fba=薄い琥珀(Amazon 出荷のマーケット) / marketplace=琥珀(出品者出荷) / unknown=灰(判定不能)
     if (panelEl.getAttribute("data-variant") !== variant) {
       panelEl.setAttribute("data-variant", variant);
     }
 
-    // アイコン: Amazon 直販=📦 / マーケット=🛒 / 判定不能=❓
-    const iconEl = panelEl.querySelector(`.${ROOT}__icon`);
-    if (iconEl) {
-      const nextIcon =
-        variant === "amazon" ? "📦" : variant === "marketplace" ? "🛒" : "❓";
-      if (iconEl.textContent !== nextIcon) iconEl.textContent = nextIcon;
-    }
+    const verdict = verdictText(variant);
+    const verdictEl = panelEl.querySelector(`.${ROOT}__verdict`);
+    if (verdictEl && verdictEl.textContent !== verdict) verdictEl.textContent = verdict;
 
-    // 販売: XXX
-    const sellerEl = panelEl.querySelector(`.${ROOT}__seller`);
-    if (sellerEl) {
-      const next = ScanRunner.safeMsg("amazonMerchantInfoSoldBy", "Sold") + ": " + seller;
-      if (sellerEl.textContent !== next) sellerEl.textContent = next;
-    }
+    const detail = detailText(seller, shipper);
+    const detailEl = panelEl.querySelector(`.${ROOT}__detail`);
+    if (detailEl && detailEl.textContent !== detail) detailEl.textContent = detail;
 
-    // 出荷: YYY
-    const shipperEl = panelEl.querySelector(`.${ROOT}__shipper`);
-    if (shipperEl) {
-      const next = ScanRunner.safeMsg("amazonMerchantInfoShipsFrom", "Ships") + ": " + shipper;
-      if (shipperEl.textContent !== next) shipperEl.textContent = next;
-    }
-
-    // aria-label を「Amazon 直販: 販売 XXX / 出荷 YYY」のような完全形に更新
-    const variantLabel =
-      variant === "amazon"
-        ? ScanRunner.safeMsg("amazonMerchantInfoAriaAmazon", "Amazon-fulfilled")
-        : variant === "marketplace"
-        ? ScanRunner.safeMsg("amazonMerchantInfoAriaMarketplace", "Marketplace listing")
-        : ScanRunner.safeMsg("amazonMerchantInfoAriaUnknown", "Seller unverified");
-    const aria = `${variantLabel}: ${ScanRunner.safeMsg("amazonMerchantInfoSoldBy", "Sold")} ${seller} / ${ScanRunner.safeMsg("amazonMerchantInfoShipsFrom", "Ships")} ${shipper}`;
-    if (panelEl.getAttribute("aria-label") !== aria) {
-      panelEl.setAttribute("aria-label", aria);
-    }
+    // 省略表示になる長い販売元名のため、全文を title に持たせる。読み上げは見える文字をそのまま使う。
+    const full = `${verdict}: ${detail}`;
+    if (panelEl.getAttribute("title") !== full) panelEl.setAttribute("title", full);
   }
 
   function buildPanel() {
-    // クリック不可の情報バッジ。<span> ベース + cursor:default。
+    // クリックできない情報タグ。ボタンと形を分ける（平らな淡色面・角丸 4px・枠線なし）。
     const root = document.createElement("span");
     root.className = ROOT;
-    root.setAttribute("role", "img");
-    root.setAttribute("data-variant", "amazon"); // 初期は仮設定（upsertPanel で上書き）
+    root.setAttribute("data-variant", "unknown"); // 初期は仮設定（upsertPanel で上書き）
 
     const icon = document.createElement("span");
     icon.className = `${ROOT}__icon`;
     icon.setAttribute("aria-hidden", "true");
-    icon.textContent = "📦";
 
-    const text = document.createElement("span");
-    text.className = `${ROOT}__text`;
+    const verdict = document.createElement("span");
+    verdict.className = `${ROOT}__verdict`;
 
-    const seller = document.createElement("span");
-    seller.className = `${ROOT}__seller`;
+    const detail = document.createElement("span");
+    detail.className = `${ROOT}__detail`;
 
-    const shipper = document.createElement("span");
-    shipper.className = `${ROOT}__shipper`;
-
-    text.append(seller, shipper);
-    root.append(icon, text);
+    root.append(icon, verdict, detail);
     return root;
   }
 
-  /**
-   * バッジを挿入する。第一候補: 既存のランキングボタンの直後（横並び）。
-   * 第二候補: ranking と同型の挿入位置（タイトル直前 → centerCol 先頭 → body 先頭）。
-   */
+  /** バッジを、ランキングボタンと共有する 1 行（商品名と著者の下）へ入れる。並び順は CSS の order で固定。 */
   function placePanel(panel) {
-    const ranking = document.querySelector(`.${RANKING_ROOT}`);
-    if (ranking && ranking.parentElement) {
-      ranking.insertAdjacentElement("afterend", panel);
-      return;
-    }
-    const title = document.querySelector("#title_feature_div");
-    if (title && title.parentElement) {
-      title.parentElement.insertBefore(panel, title);
-      return;
-    }
-    for (const sel of ["#centerCol", "#dp-container", "#ppd", "#dp"]) {
-      const container = document.querySelector(sel);
-      if (container) {
-        container.insertBefore(panel, container.firstChild);
-        return;
-      }
-    }
-    document.body.insertBefore(panel, document.body.firstChild);
+    AmazonProductBar.ensure(document).append(panel);
   }
 
   function removePanel() {
@@ -227,5 +184,6 @@
       panelEl = null;
     }
     document.querySelectorAll(`.${ROOT}`).forEach((el) => el.remove());
+    AmazonProductBar.prune(document);
   }
 })();

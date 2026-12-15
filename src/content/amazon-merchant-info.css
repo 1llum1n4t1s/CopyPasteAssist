@@ -1,84 +1,111 @@
 /*
- * Amazon「販売元・出荷元バッジ」のスタイル。
+ * Amazon「販売元・出荷元」タグのスタイル。
  *
- * 固定クラス名（`__cpa-amzn-merchant-info` prefix）で構成。AmazonRankingJump ボタンと
- * 同じピル型形状を共有しつつ、クリック不可（`<span>`）であることを `cursor: default` で表現。
- * `data-variant` 属性で 3 色切替:
- *   - `data-variant="amazon"`     : Amazon 直販（isInternal=true で確定）。緑系。信頼感ある安定色。
- *   - `data-variant="marketplace"`: マーケット出品。オレンジ警告色。詐欺マーケットプレイス回避の視覚シグナル。
- *   - `data-variant="unknown"`    : isInternal が取得できず販売元名フォールバックが Amazon らしいだけの
- *                                   判定不能ケース。中立グレー。誤った信頼色(緑)を出さないための安全色 (/rere D-1)。
- * 両機能 ON（ランキング移動ボタン + 販売元バッジ）のときは横並び。
+ * 固定クラス名（`__cpa-amzn-merchant-info` prefix）。商品名と著者の下の共有の 1 行（`__cpa-amzn-bar`）に、
+ * ランキングリンクの右隣として入る。クリックできない情報なので、ボタン（白地・枠線・角丸 8px）とは形を分け、
+ * 枠線なし・角丸 4px・平らな淡色面にする（グラデーションと影は使わない）。書体はページから継承する。
+ * 判定は色だけに頼らない: 見出しの文字（Amazon 直販 など）と、アイコンの形（チェック・三角・情報）で伝える。
+ * `data-variant` 属性で 4 種:
+ *   - `amazon`     : Amazon 直販（isInternal=true、または販売元名が Amazon そのもの）。緑。チェック。
+ *   - `fba`        : マーケット出品だが Amazon が出荷する。薄い琥珀。輪郭だけの三角（弱い注意）。
+ *   - `marketplace`: マーケット出品で出品者が出荷する。琥珀。塗りの三角（注意）。
+ *   - `unknown`    : 直販か確かめられない（部分一致だけなど）。灰。情報（i）。誤った信頼色(緑)を出さない安全色。
+ * 文字と背景のコントラスト比は全種別で 4.5:1 以上（11:1 前後）。
  */
 
-.__cpa-amzn-merchant-info {
-  display: inline-flex;
+/* ランキングリンクと共有する 1 行。amazon-ranking-jump.css にも同じ規則がある（どちらか片方だけ ON でも効かせるため）。 */
+.__cpa-amzn-bar {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin: 6px 0 10px;
+}
+
+.__cpa-amzn-merchant-info {
+  order: 2;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   max-width: 100%;
-  margin: 10px 8px 14px 0;
-  padding: 9px 16px;
-  border-radius: 999px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial,
-    "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 18px;
   cursor: default;
   user-select: text;
-  box-shadow: 0 2px 6px rgba(15, 17, 17, 0.18);
-  vertical-align: middle;
 }
 
-/* Amazon 直販: 緑系（落ち着いた信頼感、Amazon 公式ロゴの「a」アクセントカラーに寄せず独自配色） */
 .__cpa-amzn-merchant-info[data-variant="amazon"] {
-  background: linear-gradient(180deg, #a8e6a3 0%, #2e8b3d 100%);
-  border: 1px solid #1f6b2a;
-  color: #0a2a10;
+  background: #e7f4ea;
+  color: #0b3d1a;
+  --cpa-amzn-icon: #1a6f2e;
 }
 
-/* マーケット出品: オレンジ警告色（注意喚起。赤すぎず、Amazon オレンジとも別ニュアンスの琥珀系） */
+.__cpa-amzn-merchant-info[data-variant="fba"] {
+  background: #fdf3dc;
+  color: #4a3200;
+  --cpa-amzn-icon: #8a5a00;
+}
+
 .__cpa-amzn-merchant-info[data-variant="marketplace"] {
-  background: linear-gradient(180deg, #ffc46b 0%, #d76a00 100%);
-  border: 1px solid #a04e00;
-  color: #2a1500;
+  background: #ffe3b8;
+  color: #4a2600;
+  --cpa-amzn-icon: #a14d00;
 }
 
-/* 判定不能（isInternal 欠落 + 名前フォールバックのみ）: 中立グレー。
-   緑(信頼)でも明確なオレンジ(警告)でもない「確証なし」を表す安全色 (/rere D-1)。 */
 .__cpa-amzn-merchant-info[data-variant="unknown"] {
-  background: linear-gradient(180deg, #d8dadc 0%, #9aa0a6 100%);
-  border: 1px solid #6f7479;
-  color: #1a1d1f;
+  background: #eceeef;
+  color: #1f2328;
+  --cpa-amzn-icon: #4a5056;
 }
 
 .__cpa-amzn-merchant-info__icon {
-  font-size: 16px;
-  line-height: 1;
+  flex: none;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  background-color: var(--cpa-amzn-icon, currentColor);
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
 }
 
-.__cpa-amzn-merchant-info__text {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
+/* チェック付きの円（直販） */
+.__cpa-amzn-merchant-info[data-variant="amazon"] .__cpa-amzn-merchant-info__icon {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM4.5 8.2l1.1-1.1 1.8 1.8 3.2-3.2 1.1 1.1-4.3 4.3z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM4.5 8.2l1.1-1.1 1.8 1.8 3.2-3.2 1.1 1.1-4.3 4.3z'/%3E%3C/svg%3E");
 }
 
-.__cpa-amzn-merchant-info__seller {
-  font-size: 13px;
+/* 輪郭だけの三角（Amazon 出荷のマーケット出品） */
+.__cpa-amzn-merchant-info[data-variant="fba"] .__cpa-amzn-merchant-info__icon {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2.2 14.5 13.8h-13z' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M7.3 6.2h1.4v3.6H7.3zM7.3 10.8h1.4v1.3H7.3z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2.2 14.5 13.8h-13z' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M7.3 6.2h1.4v3.6H7.3zM7.3 10.8h1.4v1.3H7.3z'/%3E%3C/svg%3E");
+}
+
+/* 塗りの三角（出品者が出荷するマーケット出品） */
+.__cpa-amzn-merchant-info[data-variant="marketplace"] .__cpa-amzn-merchant-info__icon {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1.5 15 14H1zM7.3 6h1.4v4H7.3zM7.3 11h1.4v1.4H7.3z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1.5 15 14H1zM7.3 6h1.4v4H7.3zM7.3 11h1.4v1.4H7.3z'/%3E%3C/svg%3E");
+}
+
+/* 情報（i）の円（判定不能） */
+.__cpa-amzn-merchant-info[data-variant="unknown"] .__cpa-amzn-merchant-info__icon {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM7.3 7h1.4v4.5H7.3zM7.3 4.3h1.4v1.4H7.3z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM7.3 7h1.4v4.5H7.3zM7.3 4.3h1.4v1.4H7.3z'/%3E%3C/svg%3E");
+}
+
+.__cpa-amzn-merchant-info__verdict {
   font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 1.25;
-  max-width: 320px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.__cpa-amzn-merchant-info__shipper {
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
+.__cpa-amzn-merchant-info__detail {
+  min-width: 0;
   max-width: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  opacity: 0.85;
 }

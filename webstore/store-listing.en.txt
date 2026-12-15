@@ -45,7 +45,7 @@ Vuora brings 14 everyday browsing aids together in one popup. Twelve of them can
   Sub-features: modern article layout / sticky contents / image viewer / link and reference previews / hide the Appearance panel / keep the article within a set width
   Article text, editing links and attribution stay in place, and nothing is redirected or fetched from elsewhere. Turning it off restores the original page.
 
-· 📦 Amazon Subscribe & Save monthly total (OFF by default)
+· 📦 Amazon Subscribe & Save total per delivery (OFF by default)
   Shows a per-month total (unit price × quantity) on the Subscribe & Save management page of amazon.co.jp. When a price isn't listed, the current Subscribe & Save price is retrieved from Amazon, falling back to the previous delivery's unit price for a reference total. Billed amounts may change and coupons aren't included. No partial total is shown unless every item's price is available.
 
 · 🏆 Amazon jump-to-ranking button (OFF by default)
@@ -107,7 +107,7 @@ Under Settings you can sync settings across PCs through your browser's sync serv
   - Instagram / TikTok / X image saving: images are fetched from each service's image servers only when you click the save button (no cookies or referrer are sent)
   - YouTube Enhancements: only while hiding channels from other countries, showing all subscriptions, the subscriptions grid, hiding unsubscribed channels on Home or broadcast time is on, related YouTube pages (channel about pages, the subscriptions list, watch pages) and thumbnail images are fetched
   - Send to Gemini Notebook: only when the sub-feature is on and you use the send panel, the extension talks to Gemini Notebook with your signed-in Google account to check the destination and add URLs such as videos
-  - Amazon Subscribe & Save monthly total: only while it's on, prices are read from amazon.co.jp. Orders and deliveries are never changed, and results stay within the page
+  - Amazon Subscribe & Save total per delivery: only while it's on, prices are read from amazon.co.jp. Orders and deliveries are never changed, and results stay within the page
   - Settings sync: uses your browser's sync service only when turned on
   - Contact: what you enter is sent to Kagayoi Support only when you submit the form
 · Browsing data is never sent to the developer's servers.

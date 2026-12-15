@@ -291,45 +291,54 @@
     "message": "Impossible de lancer la loupe"
   },
   "amazonDeliveryMaster": {
-    "message": "Total mensuel Abonnez-vous et économisez"
+    "message": "Total Abonnez-vous et économisez par livraison"
   },
   "amazonDeliveryMasterDesc": {
-    "message": "Affiche un total par mois sur la page des livraisons Abonnez-vous et économisez. Les prix absents sont complétés avec les prix actuels d’Amazon ou, à défaut, avec le prix unitaire de la livraison précédente."
+    "message": "Affiche un total par livraison sur la page des livraisons Abonnez-vous et économisez. Les prix absents sont complétés avec les prix actuels d’Amazon ou, à défaut, avec le prix unitaire de la livraison précédente."
   },
   "amazonRankingJumpMaster": {
     "message": "Bouton Aller au classement"
   },
   "amazonRankingJumpMasterDesc": {
-    "message": "Affiche un bouton « Aller au classement de ce produit » en haut des pages produit.",
+    "message": "Affiche un lien « Classement des meilleures ventes » sous le titre du produit (avec le rang et la catégorie la plus précise).",
     "description": "Master toggle description for the Amazon jump-to-ranking button"
   },
   "amazonRankingJumpButton": {
-    "message": "Aller au classement de ce produit"
+    "message": "Classement des meilleures ventes"
   },
-  "amazonRankingJumpAriaLabel": {
-    "message": "Aller au classement de ce produit"
+  "amazonRankingJumpRank": {
+    "message": "n° $RANK$",
+    "placeholders": {
+      "rank": { "content": "$1", "example": "2518" }
+    }
   },
   "amazonMerchantInfoMaster": {
     "message": "Badge vendeur / expéditeur"
   },
   "amazonMerchantInfoMasterDesc": {
-    "message": "Affiche un badge vendeur / expéditeur en haut des pages produit (expédié par Amazon = vert / vendeur tiers = avertissement orange).",
+    "message": "Affiche une étiquette vendeur / expéditeur sous le titre du produit (vente directe Amazon = vert / vendeur tiers expédié par Amazon = ambre clair / vendeur tiers expédié par le vendeur = ambre / non confirmé = gris).",
     "description": "Master toggle description for the Amazon seller / shipper badge"
   },
   "amazonMerchantInfoSoldBy": {
-    "message": "Vendu"
+    "message": "Vendu par"
   },
   "amazonMerchantInfoShipsFrom": {
-    "message": "Expédié"
+    "message": "Expédié par"
+  },
+  "amazonMerchantInfoSoldShipsBy": {
+    "message": "Vendu et expédié par"
+  },
+  "amazonMerchantInfoFba": {
+    "message": "Vendeur tiers, expédié par Amazon"
   },
   "amazonMerchantInfoAriaAmazon": {
-    "message": "Expédié par Amazon"
+    "message": "Vendu par Amazon"
   },
   "amazonMerchantInfoAriaMarketplace": {
     "message": "Offre d’un vendeur tiers"
   },
   "amazonMerchantInfoAriaUnknown": {
-    "message": "Vendeur non vérifié"
+    "message": "Vente directe par Amazon non confirmée"
   },
   "searchFixerMaster": {
     "message": "Améliorations YouTube"
@@ -823,6 +832,15 @@
   },
   "amazonTotalUnavailable": {
     "message": "Impossible de récupérer le total"
+  },
+  "amazonTotalUnavailableNote": {
+    "message": "Rechargez la page pour réessayer"
+  },
+  "amazonTotalPreviousCount": {
+    "message": "$COUNT$ article(s) au prix précédent",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
   },
   "subsAllShortcutLabel": {
     "message": "Tous les abonnements"

@@ -291,45 +291,54 @@
     "message": "돋보기를 시작하지 못함"
   },
   "amazonDeliveryMaster": {
-    "message": "정기배송 월별 합계"
+    "message": "정기배송 배송별 합계"
   },
   "amazonDeliveryMasterDesc": {
-    "message": "정기배송 페이지에 월별 합계를 표시합니다. 가격이 없는 항목은 Amazon의 현재 가격으로 채우고, 가져올 수 없으면 이전 배송의 단가를 사용합니다."
+    "message": "정기배송 페이지에 배송별 합계를 표시합니다. 가격이 없는 항목은 Amazon의 현재 가격으로 채우고, 가져올 수 없으면 이전 배송의 단가를 사용합니다."
   },
   "amazonRankingJumpMaster": {
     "message": "랭킹 이동 버튼"
   },
   "amazonRankingJumpMasterDesc": {
-    "message": "상품 페이지 상단에 \"이 상품의 랭킹으로 이동\" 버튼을 표시합니다.",
+    "message": "상품 페이지의 상품명 아래에 \"베스트셀러 순위\" 링크를 표시합니다(순위와 가장 세부적인 카테고리 포함).",
     "description": "Master toggle description for the Amazon jump-to-ranking button"
   },
   "amazonRankingJumpButton": {
-    "message": "이 상품의 랭킹으로 이동"
+    "message": "베스트셀러 순위"
   },
-  "amazonRankingJumpAriaLabel": {
-    "message": "이 상품의 랭킹으로 이동"
+  "amazonRankingJumpRank": {
+    "message": "$RANK$위",
+    "placeholders": {
+      "rank": { "content": "$1", "example": "2518" }
+    }
   },
   "amazonMerchantInfoMaster": {
     "message": "판매자/배송 뱃지"
   },
   "amazonMerchantInfoMasterDesc": {
-    "message": "상품 페이지 상단에 판매자/배송 뱃지를 표시합니다(Amazon 배송 = 녹색 / 마켓플레이스 = 주황색 경고).",
+    "message": "상품명 아래에 판매자/배송 태그를 표시합니다(Amazon 직접 판매 = 녹색 / 마켓플레이스·Amazon 배송 = 연한 호박색 / 마켓플레이스·판매자 배송 = 호박색 / 미확인 = 회색).",
     "description": "Master toggle description for the Amazon seller / shipper badge"
   },
   "amazonMerchantInfoSoldBy": {
-    "message": "판매"
+    "message": "판매자"
   },
   "amazonMerchantInfoShipsFrom": {
     "message": "배송"
   },
+  "amazonMerchantInfoSoldShipsBy": {
+    "message": "판매·배송"
+  },
+  "amazonMerchantInfoFba": {
+    "message": "마켓플레이스 판매자, Amazon 배송"
+  },
   "amazonMerchantInfoAriaAmazon": {
-    "message": "Amazon 배송"
+    "message": "Amazon 직접 판매"
   },
   "amazonMerchantInfoAriaMarketplace": {
     "message": "마켓플레이스 상품"
   },
   "amazonMerchantInfoAriaUnknown": {
-    "message": "판매자 미확인"
+    "message": "Amazon 직접 판매인지 확인할 수 없음"
   },
   "searchFixerMaster": {
     "message": "YouTube 기능 확장"
@@ -823,6 +832,15 @@
   },
   "amazonTotalUnavailable": {
     "message": "합계를 가져올 수 없음"
+  },
+  "amazonTotalUnavailableNote": {
+    "message": "페이지를 새로고침하면 다시 시도합니다"
+  },
+  "amazonTotalPreviousCount": {
+    "message": "$COUNT$개 상품은 이전 가격으로 계산",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
   },
   "subsAllShortcutLabel": {
     "message": "전체 구독"

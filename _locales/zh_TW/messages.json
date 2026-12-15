@@ -291,45 +291,54 @@
     "message": "無法啟動放大鏡"
   },
   "amazonDeliveryMaster": {
-    "message": "定期配送每月合計"
+    "message": "定期配送每次配送合計"
   },
   "amazonDeliveryMasterDesc": {
-    "message": "在定期配送頁面顯示每月合計。缺少價格時，會以 Amazon 目前的價格補上；無法取得時，改用前次配送的單價。"
+    "message": "在定期配送頁面顯示每次配送的合計。缺少價格時，會以 Amazon 目前的價格補上；無法取得時，改用前次配送的單價。"
   },
   "amazonRankingJumpMaster": {
     "message": "前往排行榜按鈕"
   },
   "amazonRankingJumpMasterDesc": {
-    "message": "在商品頁面頂端顯示「前往此商品的排行榜」按鈕。",
+    "message": "在商品頁面的商品名稱下方顯示「暢銷排行榜」連結（含名次與最細分的類別）。",
     "description": "Master toggle description for the Amazon jump-to-ranking button"
   },
   "amazonRankingJumpButton": {
-    "message": "前往此商品的排行榜"
+    "message": "暢銷排行榜"
   },
-  "amazonRankingJumpAriaLabel": {
-    "message": "前往此商品的排行榜"
+  "amazonRankingJumpRank": {
+    "message": "第 $RANK$ 名",
+    "placeholders": {
+      "rank": { "content": "$1", "example": "2518" }
+    }
   },
   "amazonMerchantInfoMaster": {
     "message": "賣家／出貨方標章"
   },
   "amazonMerchantInfoMasterDesc": {
-    "message": "在商品頁面頂端顯示賣家／出貨方標章（Amazon 出貨為綠色／第三方賣家為橘色警示）。",
+    "message": "在商品名稱下方顯示賣家／出貨方標籤（Amazon 自營 = 綠色／第三方賣家·Amazon 出貨 = 淺琥珀色／第三方賣家·賣家出貨 = 琥珀色／未確認 = 灰色）。",
     "description": "Master toggle description for the Amazon seller / shipper badge"
   },
   "amazonMerchantInfoSoldBy": {
     "message": "賣家"
   },
   "amazonMerchantInfoShipsFrom": {
-    "message": "出貨"
+    "message": "出貨方"
+  },
+  "amazonMerchantInfoSoldShipsBy": {
+    "message": "賣家及出貨方"
+  },
+  "amazonMerchantInfoFba": {
+    "message": "第三方賣家，Amazon 出貨"
   },
   "amazonMerchantInfoAriaAmazon": {
-    "message": "Amazon 出貨"
+    "message": "Amazon 自營"
   },
   "amazonMerchantInfoAriaMarketplace": {
     "message": "第三方賣家商品"
   },
   "amazonMerchantInfoAriaUnknown": {
-    "message": "賣家未確認"
+    "message": "無法確認是否為 Amazon 自營"
   },
   "searchFixerMaster": {
     "message": "YouTube 加強功能"
@@ -823,6 +832,15 @@
   },
   "amazonTotalUnavailable": {
     "message": "無法取得合計"
+  },
+  "amazonTotalUnavailableNote": {
+    "message": "重新載入頁面即可重試"
+  },
+  "amazonTotalPreviousCount": {
+    "message": "$COUNT$ 件商品以前次價格計算",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
   },
   "subsAllShortcutLabel": {
     "message": "所有訂閱內容"

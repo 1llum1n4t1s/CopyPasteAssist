@@ -291,45 +291,54 @@
     "message": "No se pudo iniciar la lupa"
   },
   "amazonDeliveryMaster": {
-    "message": "Total mensual de Suscríbete y ahorra"
+    "message": "Total de Suscríbete y ahorra por entrega"
   },
   "amazonDeliveryMasterDesc": {
-    "message": "Muestra un total por mes en la página de entregas de Suscríbete y ahorra. Los precios que faltan se completan con los precios actuales de Amazon o, si no están disponibles, con el precio unitario de la entrega anterior."
+    "message": "Muestra un total por entrega en la página de entregas de Suscríbete y ahorra. Los precios que faltan se completan con los precios actuales de Amazon o, si no están disponibles, con el precio unitario de la entrega anterior."
   },
   "amazonRankingJumpMaster": {
     "message": "Botón para ir al ranking"
   },
   "amazonRankingJumpMasterDesc": {
-    "message": "Muestra un botón «Ir al ranking de este producto» en la parte superior de las páginas de producto.",
+    "message": "Muestra un enlace «Ranking de más vendidos» bajo el título del producto (con la posición y la categoría más específica).",
     "description": "Master toggle description for the Amazon jump-to-ranking button"
   },
   "amazonRankingJumpButton": {
-    "message": "Ir al ranking de este producto"
+    "message": "Ranking de más vendidos"
   },
-  "amazonRankingJumpAriaLabel": {
-    "message": "Ir al ranking de este producto"
+  "amazonRankingJumpRank": {
+    "message": "n.º $RANK$",
+    "placeholders": {
+      "rank": { "content": "$1", "example": "2518" }
+    }
   },
   "amazonMerchantInfoMaster": {
     "message": "Insignia de vendedor / remitente"
   },
   "amazonMerchantInfoMasterDesc": {
-    "message": "Muestra una insignia de vendedor / remitente en la parte superior de las páginas de producto (gestionado por Amazon = verde / marketplace = aviso naranja).",
+    "message": "Muestra una etiqueta de vendedor / remitente bajo el título del producto (venta directa de Amazon = verde / marketplace enviado por Amazon = ámbar claro / marketplace enviado por el vendedor = ámbar / sin confirmar = gris).",
     "description": "Master toggle description for the Amazon seller / shipper badge"
   },
   "amazonMerchantInfoSoldBy": {
-    "message": "Vendido"
+    "message": "Vendido por"
   },
   "amazonMerchantInfoShipsFrom": {
-    "message": "Enviado"
+    "message": "Enviado por"
+  },
+  "amazonMerchantInfoSoldShipsBy": {
+    "message": "Vendido y enviado por"
+  },
+  "amazonMerchantInfoFba": {
+    "message": "Vendedor de marketplace, enviado por Amazon"
   },
   "amazonMerchantInfoAriaAmazon": {
-    "message": "Gestionado por Amazon"
+    "message": "Venta directa de Amazon"
   },
   "amazonMerchantInfoAriaMarketplace": {
     "message": "Oferta de marketplace"
   },
   "amazonMerchantInfoAriaUnknown": {
-    "message": "Vendedor sin verificar"
+    "message": "No se puede confirmar la venta directa de Amazon"
   },
   "searchFixerMaster": {
     "message": "Mejoras de YouTube"
@@ -823,6 +832,15 @@
   },
   "amazonTotalUnavailable": {
     "message": "No se pudo obtener el total"
+  },
+  "amazonTotalUnavailableNote": {
+    "message": "Recarga la página para volver a intentarlo"
+  },
+  "amazonTotalPreviousCount": {
+    "message": "$COUNT$ artículo(s) con el precio anterior",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
   },
   "subsAllShortcutLabel": {
     "message": "Todas las suscripciones"

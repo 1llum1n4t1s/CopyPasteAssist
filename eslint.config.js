@@ -27,6 +27,7 @@ const ACTIONS_GLOBALS = {
   SearchFixer: "readonly",
   AmazonDeliveryTotal: "readonly",
   AmazonRankingJump: "readonly",
+  AmazonProductBar: "readonly",
   AmazonMerchantInfo: "readonly",
   InstagramCleaner: "readonly",
   TikTokCleaner: "readonly",

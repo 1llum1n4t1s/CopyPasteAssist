@@ -990,7 +990,7 @@ const SearchFixer = Object.freeze({
 });
 
 /**
- * @readonly Amazon 定期おトク便 月別合計金額表示の定数（独自実装）。
+ * @readonly Amazon 定期おトク便 配送ごとの合計金額表示の定数（独自実装）。
  *
  * Amazon 定期おトク便ページの DOM 構造を解析し、配送月ごとの合計金額を独自に計算・表示する。
  * 動作対象: `https://www.amazon.co.jp/auto-deliveries*` のみ。外部送信ゼロ。
@@ -1010,6 +1010,53 @@ const AmazonDeliveryTotal = Object.freeze({
   FETCH_CONCURRENCY: 2,
   MANAGE_QUERY_KEYS: Object.freeze(["_encoding", "shipId", "deliveryDate", "deliveryBundleDate", "deliveryBundleId", "isMixedBundle", "enableMydExperience", "ref_", "sourcePage", "pf_rd_p", "pf_rd_r"]),
   TOTAL_ROOT_CLASS: "__cpa-amzn-delivery-total",
+});
+
+/**
+ * @readonly Amazon 商品ページにランキング移動ボタンと販売元バッジを並べる共有の 1 行（独自実装）。
+ *
+ * 2 つの content script は独立して読み込まれ、描画の先後が決まらない。各自が別々の位置へ挿入すると
+ * 並び順が入れ替わり、タイトルの上に 2 段積まれて商品名を押し下げる。そこで両者は同じ行（flex）へ
+ * 入り、並び順は CSS の `order` で固定する。行は商品名と著者の下に置く（タイトルを先頭に保つ）。
+ *
+ * 挿入先: `#bylineInfo_feature_div`（著者行）→ `#title_feature_div`（商品名）の直後。
+ * どちらも無いときは従来どおり中央カラムの先頭 → 商品コンテナ → body 先頭へ入れる。
+ */
+const AmazonProductBar = Object.freeze({
+  ROOT_CLASS: "__cpa-amzn-bar",
+  ANCHOR_SELECTORS: Object.freeze(["#bylineInfo_feature_div", "#title_feature_div"]),
+  FALLBACK_CONTAINER_SELECTORS: Object.freeze(["#centerCol", "#dp-container", "#ppd", "#dp"]),
+
+  /** 行を返す。既にあればそれを使い、無ければ作って挿入する（doc は Document 互換）。 */
+  ensure(doc) {
+    const existing = doc.querySelector(`.${AmazonProductBar.ROOT_CLASS}`);
+    if (existing) return existing;
+    const bar = doc.createElement("div");
+    bar.className = AmazonProductBar.ROOT_CLASS;
+    for (const selector of AmazonProductBar.ANCHOR_SELECTORS) {
+      const anchor = doc.querySelector(selector);
+      if (anchor && anchor.parentElement) {
+        anchor.insertAdjacentElement("afterend", bar);
+        return bar;
+      }
+    }
+    for (const selector of AmazonProductBar.FALLBACK_CONTAINER_SELECTORS) {
+      const container = doc.querySelector(selector);
+      if (container) {
+        container.insertBefore(bar, container.firstChild);
+        return bar;
+      }
+    }
+    doc.body.insertBefore(bar, doc.body.firstChild);
+    return bar;
+  },
+
+  /** 子が無くなった行を撤去する（片方の機能だけ OFF にしたとき空の行を残さない）。 */
+  prune(doc) {
+    doc.querySelectorAll(`.${AmazonProductBar.ROOT_CLASS}`).forEach((bar) => {
+      if (bar.children.length === 0) bar.remove();
+    });
+  },
 });
 
 /**
@@ -1078,6 +1125,45 @@ const AmazonRankingJump = Object.freeze({
     const pool = subs.length > 0 ? subs : hrefs;
     return pool[pool.length - 1] ?? null;
   },
+
+  /**
+   * ランキングリンクの文字を、ボタンに出すカテゴリ名へ整える純粋関数。
+   * サブカテゴリが無く広いカテゴリのリンクだけのとき、文字は「本の売れ筋ランキングを見る」のような
+   * 案内文になる。その定型句を外して「本」だけにする。空なら空文字。
+   */
+  categoryLabel(text) {
+    if (typeof text !== "string") return "";
+    return text
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/の売れ筋ランキングを見る$/, "")
+      .replace(/^See Top 100 in\s+/i, "")
+      .trim();
+  },
+
+  /**
+   * リンクを囲む 1 行の文字（例「人工知能 - 2,518位」「#2,518 in Artificial Intelligence」）から、
+   * そのカテゴリの順位の数字を取り出す純粋関数。取れなければ null。
+   * 日本語は「カテゴリ名 - N位」、英語は「#N in カテゴリ名」の形。別のカテゴリの順位を取り違えないよう、
+   * カテゴリ名の直後（日本語）または直前（英語）だけを見る。
+   *
+   * @param {unknown} lineText リンクの親要素の textContent
+   * @param {unknown} name リンクのカテゴリ名
+   * @returns {string|null} 桁区切り付きの数字（例 "2,518"）
+   */
+  parseRank(lineText, name) {
+    if (typeof lineText !== "string" || typeof name !== "string") return null;
+    const flat = lineText.normalize("NFKC").replace(/\s+/g, " ");
+    const label = name.normalize("NFKC").replace(/\s+/g, " ").trim();
+    if (!label) return null;
+    const at = flat.indexOf(label);
+    if (at < 0) return null;
+    const NUMBER = "(\\d{1,3}(?:,\\d{3})*|\\d+)";
+    const after = flat.slice(at + label.length).match(new RegExp(`^\\s*[-–—:]\\s*${NUMBER}\\s*位`));
+    if (after) return after[1];
+    const before = flat.slice(0, at).match(new RegExp(`#\\s*${NUMBER}\\s+in\\s*$`, "i"));
+    return before ? before[1] : null;
+  },
 });
 
 /**
@@ -1086,11 +1172,11 @@ const AmazonRankingJump = Object.freeze({
  * Amazon は商品ページに `#merchantInfoFeature_feature_div` / `#fulfillerInfoFeature_feature_div`
  * という 2 つの隠し div で販売元・出荷元の値を保持している（実表示は別レンダリング先で fragile だが、
  * これらの隠し div はマーケット商品でも値が入っており、データ source として安定）。これを集約して
- * ランキングボタンの隣に「販売: XXX / 出荷: YYY」バッジで表示する。
+ * 商品名と著者の下の共有の 1 行（AmazonProductBar）に、見出し付きのタグ「Amazon 直販 販売元 XXX」で表示する。
  *
  * 設計判断:
  *   - master トグル `amazonMerchantInfoEnabled` で制御（オプトイン・デフォルト OFF）
- *   - Amazon 直販と マーケット出品 を視覚的に区別する（直販=緑 / マーケット=オレンジ警告色）
+ *   - Amazon 直販と マーケット出品 を視覚的に区別する（直販=緑 / Amazon 出荷のマーケット=淡い琥珀 / 出品者出荷のマーケット=琥珀 / 不明=灰。色だけに頼らず見出しの文字でも伝える）
  *   - Amazon 直販判定は `#merchantInfoFeature_feature_div` 内 `<script>` の JSON フラグ
  *     `isInternal` を最優先（Amazon 自身が出す信頼できるフラグ）。script 欠落時は販売元名で推定
  *   - クリック不可（`<span>` ベース、`<a>` ではない）の情報パネル
@@ -1157,6 +1243,38 @@ const AmazonMerchantInfo = Object.freeze({
     const trimmed = name.trim();
     if (trimmed.length === 0) return false;
     return AmazonMerchantInfo.AMAZON_OWNED_NAMES.some((n) => trimmed.includes(n));
+  },
+
+  /**
+   * 販売元名が Amazon 自身の名前そのもの（前後の空白と大文字小文字を除いて完全一致）か判定する純粋関数。
+   * `isAmazonOwnedName` の部分一致と違い、"Amazon Renewed Hub" のようなマーケット出品者は false になる。
+   * 出品者は Amazon の名前をそのまま登録できないので、isInternal が取れない書籍などで直販を確かめる根拠にする。
+   */
+  isAmazonDirectName(name) {
+    if (typeof name !== "string") return false;
+    const normalized = name.normalize("NFKC").trim().toLowerCase();
+    return AmazonMerchantInfo.AMAZON_OWNED_NAMES.some((n) => n.toLowerCase() === normalized);
+  },
+
+  /**
+   * 表示する種別を決める純粋関数。
+   *   amazon      : Amazon 直販（緑）
+   *   fba         : マーケット出品だが Amazon が出荷する（弱い注意）
+   *   marketplace : マーケット出品で出品者が出荷する（注意）
+   *   unknown     : 直販か確かめられない（中立）
+   * isInternal（Amazon 自身のフラグ）を最優先し、取れないときは販売元名で決める。名前が Amazon そのものなら
+   * 直販、部分一致だけ（Amazon らしく見えるマーケット出品者の恐れ）なら unknown、それ以外はマーケット。
+   *
+   * @param {{internal: boolean|null, seller: string, shipper: string|null}} input shipper は取れなければ null
+   * @returns {"amazon"|"fba"|"marketplace"|"unknown"}
+   */
+  classify({ internal, seller, shipper }) {
+    const marketplace = () => (shipper && AmazonMerchantInfo.isAmazonDirectName(shipper) ? "fba" : "marketplace");
+    if (internal === true) return "amazon";
+    if (internal === false) return marketplace();
+    if (AmazonMerchantInfo.isAmazonDirectName(seller)) return "amazon";
+    if (AmazonMerchantInfo.isAmazonOwnedName(seller)) return "unknown";
+    return marketplace();
   },
 });
 
@@ -2445,6 +2563,7 @@ const PopupTabs = Object.freeze({
   globalThis.YouTubeShorts = YouTubeShorts;
   globalThis.SearchFixer = SearchFixer;
   globalThis.AmazonDeliveryTotal = AmazonDeliveryTotal;
+  globalThis.AmazonProductBar = AmazonProductBar;
   globalThis.AmazonRankingJump = AmazonRankingJump;
   globalThis.AmazonMerchantInfo = AmazonMerchantInfo;
   globalThis.InstagramCleaner = InstagramCleaner;

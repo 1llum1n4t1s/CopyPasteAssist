@@ -878,18 +878,18 @@ describe("amazon-delivery-total.js", () => {
 
       it("sums unit price times quantity", async () => {
         assert.deepStrictEqual(await total([priced(100, 2), priced(250, 1)], 2),
-          { total: 450, reference: false, previous: false });
+          { total: 450, reference: false, previous: false, previousCount: 0 });
       });
 
       it("an item without a price uses the current plan price and marks a reference total", async () => {
         assert.deepStrictEqual(await total([priced(100, 1), item({ quantity: 2 })], 2),
-          { total: 1900, reference: true, previous: false });
+          { total: 1900, reference: true, previous: false, previousCount: 0 });
       });
 
       it("an item priced from an earlier order marks a previous total", async () => {
         const h = pagesEnv({ product: productPage({ base: ["10"] }) });
         assert.deepStrictEqual(await total([item({ quantity: 3 })], 1, h),
-          { total: 2400, reference: true, previous: true });
+          { total: 2400, reference: true, previous: true, previousCount: 1 });
       });
 
       it("no items fail as incomplete", async () => {
@@ -934,7 +934,7 @@ describe("amazon-delivery-total.js", () => {
 
     it("failed shows the unavailable label only", () => {
       const { target } = show({ status: "failed" });
-      assert.deepStrictEqual(textsOf(rootOf(target)), [[`${ROOT}__txt`, "Could not retrieve the total"]]);
+      assert.deepStrictEqual(textsOf(rootOf(target)), [[`${ROOT}__txt`, "Could not retrieve the total"], [`${ROOT}__note`, "Reload the page to try again"]]);
     });
 
     it("ready shows the total label and the yen amount", () => {
@@ -972,6 +972,34 @@ describe("amazon-delivery-total.js", () => {
       assert.deepStrictEqual([target.children.length, textsOf(rootOf(target)).map(([, text]) => text)], [1, ["Total", "¥500"]]);
     });
 
+    it("exposes the state through data-status and aria-busy", () => {
+      const { h, target } = show({ status: "loading" });
+      const root = rootOf(target);
+      assert.deepStrictEqual([root.getAttribute("data-status"), root.getAttribute("aria-busy")], ["loading", "true"]);
+      h.showTotal(target, { status: "ready", total: 500 });
+      assert.deepStrictEqual([root.getAttribute("data-status"), root.getAttribute("aria-busy")], ["ready", null]);
+      h.showTotal(target, { status: "failed" });
+      assert.deepStrictEqual([root.getAttribute("data-status"), root.getAttribute("aria-busy")], ["failed", null]);
+    });
+
+    it("marks only a reference total with data-estimate", () => {
+      const { h, target } = show({ status: "ready", total: 1000, reference: true });
+      const root = rootOf(target);
+      assert.equal(root.getAttribute("data-estimate"), "true");
+      h.showTotal(target, { status: "ready", total: 1000 });
+      assert.equal(root.getAttribute("data-estimate"), null);
+    });
+
+    it("a previous-price total names how many items use the previous price", () => {
+      const { target } = show({ status: "ready", total: 1000, reference: true, previous: true, previousCount: 2 });
+      assert.equal(textsOf(rootOf(target)).at(-1)[1], "The billed amount may change / 2 item(s) use the previous price");
+    });
+
+    it("keeps at most two decimals and drops a zero fraction", () => {
+      assert.equal(textsOf(rootOf(show({ status: "ready", total: 1234.5678 }).target))[1][1], "¥1,234.57");
+      assert.equal(textsOf(rootOf(show({ status: "ready", total: 1500 }).target))[1][1], "¥1,500");
+    });
+
     it("a reference state going back to a plain one drops the note", () => {
       const { h, target } = show({ status: "ready", total: 1000, reference: true });
       h.showTotal(target, { status: "ready", total: 1000 });
@@ -982,6 +1010,7 @@ describe("amazon-delivery-total.js", () => {
   describe("renderAllTotals", () => {
     const rootsIn = (node) => [...node.descendants()].filter((child) => child.classList.contains(ROOT));
     const labelOf = (root) => [...root.descendants()].filter((node) => node.ownText).map((node) => node.ownText).join(" ");
+    const FAILED_LABEL = "Could not retrieve the total Reload the page to try again";
     const attachNode = (h, tag = "div") => { const node = new FakeNode(tag); h.document.body.append(node); return node; };
 
     function overviewCard(h, { id = "bundle1", links = [manageUrl()], text = "card" } = {}) {
@@ -1023,7 +1052,7 @@ describe("amazon-delivery-total.js", () => {
       const card = overviewCard(h, { links: [] });
       registerCards(h, card);
       h.render();
-      assert.equal(labelOf(rootsIn(card)[0]), "Could not retrieve the total");
+      assert.equal(labelOf(rootsIn(card)[0]), FAILED_LABEL);
     });
 
     it("a card with two different manage links shows the unavailable label", () => {
@@ -1031,7 +1060,7 @@ describe("amazon-delivery-total.js", () => {
       const card = overviewCard(h, { links: [manageUrl(), manageUrl({ deliveryDate: "20260202" })] });
       registerCards(h, card);
       h.render();
-      assert.equal(labelOf(rootsIn(card)[0]), "Could not retrieve the total");
+      assert.equal(labelOf(rootsIn(card)[0]), FAILED_LABEL);
     });
 
     it("a manage link for another bundle is not used", () => {
@@ -1039,7 +1068,7 @@ describe("amazon-delivery-total.js", () => {
       const card = overviewCard(h, { id: "other-bundle" });
       registerCards(h, card);
       h.render();
-      assert.equal(labelOf(rootsIn(card)[0]), "Could not retrieve the total");
+      assert.equal(labelOf(rootsIn(card)[0]), FAILED_LABEL);
     });
 
     it("a manage page that cannot be read ends as unavailable", async () => {
@@ -1051,7 +1080,7 @@ describe("amazon-delivery-total.js", () => {
       h.render();
       await flush();
       h.render();
-      assert.equal(labelOf(rootsIn(card)[0]), "Could not retrieve the total");
+      assert.equal(labelOf(rootsIn(card)[0]), FAILED_LABEL);
     });
 
     it("the same card rendered again does not fetch again", async () => {
@@ -1090,7 +1119,7 @@ describe("amazon-delivery-total.js", () => {
       section.keyed.set(C.INSERT_TARGET_SELECTOR, [target]);
       h.document.keyed.set(C.SECTION_SELECTOR, [section]);
       h.render();
-      assert.equal(labelOf(rootsIn(target)[0]), "Could not retrieve the total");
+      assert.equal(labelOf(rootsIn(target)[0]), FAILED_LABEL);
     });
 
     describe("delivery page sections", () => {
@@ -1121,7 +1150,7 @@ describe("amazon-delivery-total.js", () => {
         h.render();
         await flush();
         h.render();
-        assert.equal(labelOf(rootsIn(target)[0]), "Could not retrieve the total");
+        assert.equal(labelOf(rootsIn(target)[0]), FAILED_LABEL);
       });
 
       it("a page without a count shows the unavailable label", async () => {
@@ -1130,7 +1159,7 @@ describe("amazon-delivery-total.js", () => {
         h.render();
         await flush();
         h.render();
-        assert.equal(labelOf(rootsIn(target)[0]), "Could not retrieve the total");
+        assert.equal(labelOf(rootsIn(target)[0]), FAILED_LABEL);
       });
 
       it("a section without a target is skipped", () => {

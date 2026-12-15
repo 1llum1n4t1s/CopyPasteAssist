@@ -4,8 +4,9 @@
  * Amazon 商品ページ「この商品が所属するランキングへ移動」ボタン content script。
  *
  * Amazon の商品詳細欄にある「Amazon 売れ筋ランキング」リンクは商品ページごとに出現位置が
- * バラバラで探しにくい。これを商品ページ上部の目立つボタンに集約し、ワンクリックで
- * 「この商品が所属する一番細かいサブカテゴリ」のランキングへ（同じタブで）移動できるようにする。
+ * バラバラで探しにくい。これを商品名と著者の下の 1 行リンク（「売れ筋ランキング 2,518位 人工知能 ›」）に集約し、
+ * ワンクリックで「この商品が所属する一番細かいサブカテゴリ」のランキングへ（同じタブで）移動できるようにする。
+ * 順位の数字は詳細欄の同じ行から読み取る（取れなければカテゴリ名だけ表示）。
  *
  * 設計判断:
  *   - master トグル `amazonRankingJumpEnabled` で制御（オプトイン・デフォルト OFF）。OFF でボタン撤去
@@ -81,15 +82,25 @@
       if (buttonEl) removeButton();
       return;
     }
-    upsertButton(target.href, (target.textContent || "").trim());
+    const rawName = (target.textContent || "").trim();
+    // 順位は「カテゴリ名 - N位」の 1 行（リンクの親要素）から読む。取れなければ出さない。
+    const rank = AmazonRankingJump.parseRank(target.parentElement ? target.parentElement.textContent : "", rawName);
+    upsertButton(target.href, AmazonRankingJump.categoryLabel(rawName), rank);
   }
 
   // ---------- レンダリング ----------
 
-  function upsertButton(href, categoryName) {
+  function upsertButton(href, categoryName, rank) {
     if (!buttonEl) buttonEl = buildButton();
     if (!buttonEl.isConnected) placeButton(buttonEl);
     if (buttonEl.getAttribute("href") !== href) buttonEl.setAttribute("href", href);
+
+    const rankEl = buttonEl.querySelector(`.${ROOT}__rank`);
+    const rankText = rank ? ScanRunner.safeMsg("amazonRankingJumpRank", `#${rank}`, String(rank)) : "";
+    if (rankEl) {
+      if (rankEl.textContent !== rankText) rankEl.textContent = rankText;
+      rankEl.classList.toggle("hidden", rankText.length === 0);
+    }
 
     const catEl = buttonEl.querySelector(`.${ROOT}__cat`);
     if (catEl) {
@@ -97,56 +108,44 @@
       if (catEl.textContent !== next) catEl.textContent = next;
       catEl.classList.toggle("hidden", next.length === 0);
     }
+
+    // 長いカテゴリ名は省略表示になるため、全文を title に持たせる。
+    const label = ScanRunner.safeMsg("amazonRankingJumpButton", "Best Sellers Rank");
+    const full = [label, rankText, categoryName].filter(Boolean).join(" ");
+    if (buttonEl.getAttribute("title") !== full) buttonEl.setAttribute("title", full);
   }
 
   function buildButton() {
+    // 同一オリジンの Amazon ランキングページへ同じタブで移動する本物のリンク（ブラウザ標準ナビゲーション）。
+    // role や aria-label は付けず、見える文字（ランキング・順位・カテゴリ）をそのままリンク名にする。
     const a = document.createElement("a");
     a.className = ROOT;
-    // 同一オリジンの Amazon ランキングページへ同じタブで移動（ブラウザ標準ナビゲーション）。
-    a.setAttribute("role", "button");
-    a.setAttribute(
-      "aria-label",
-      ScanRunner.safeMsg("amazonRankingJumpAriaLabel", "Go to this product's ranking")
-    );
 
     const icon = document.createElement("span");
     icon.className = `${ROOT}__icon`;
     icon.setAttribute("aria-hidden", "true");
-    icon.textContent = "🏆";
 
-    const text = document.createElement("span");
-    text.className = `${ROOT}__text`;
+    const label = document.createElement("span");
+    label.className = `${ROOT}__label`;
+    label.textContent = ScanRunner.safeMsg("amazonRankingJumpButton", "Best Sellers Rank");
 
-    const title = document.createElement("span");
-    title.className = `${ROOT}__title`;
-    title.textContent = ScanRunner.safeMsg("amazonRankingJumpButton", "Go to this product's ranking");
+    const rank = document.createElement("span");
+    rank.className = `${ROOT}__rank hidden`;
 
     const cat = document.createElement("span");
     cat.className = `${ROOT}__cat hidden`;
 
-    text.append(title, cat);
-    a.append(icon, text);
+    const chevron = document.createElement("span");
+    chevron.className = `${ROOT}__chevron`;
+    chevron.setAttribute("aria-hidden", "true");
+
+    a.append(icon, label, rank, cat, chevron);
     return a;
   }
 
-  /**
-   * ボタンを商品情報の最上部に挿入する。商品タイトルの直前を第一候補にし、
-   * 見つからない場合は中央カラム → 商品コンテナ → body の順でフォールバックする。
-   */
+  /** ボタンを、販売元バッジと共有する 1 行（商品名と著者の下）へ入れる。 */
   function placeButton(btn) {
-    const title = document.querySelector("#title_feature_div");
-    if (title && title.parentElement) {
-      title.parentElement.insertBefore(btn, title);
-      return;
-    }
-    for (const sel of ["#centerCol", "#dp-container", "#ppd", "#dp"]) {
-      const container = document.querySelector(sel);
-      if (container) {
-        container.insertBefore(btn, container.firstChild);
-        return;
-      }
-    }
-    document.body.insertBefore(btn, document.body.firstChild);
+    AmazonProductBar.ensure(document).append(btn);
   }
 
   function removeButton() {
@@ -156,5 +155,6 @@
     }
     // 念のため DOM 上の残骸も掃除（多重ロード時の保険）
     document.querySelectorAll(`.${ROOT}`).forEach((el) => el.remove());
+    AmazonProductBar.prune(document);
   }
 })();

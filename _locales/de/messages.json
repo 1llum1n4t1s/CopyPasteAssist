@@ -291,45 +291,54 @@
     "message": "Lupe konnte nicht gestartet werden"
   },
   "amazonDeliveryMaster": {
-    "message": "Monatssumme Sparabo"
+    "message": "Sparabo-Summe je Lieferung"
   },
   "amazonDeliveryMasterDesc": {
-    "message": "Zeigt auf der Sparabo-Lieferseite eine Monatssumme an. Fehlende Preise werden mit aktuellen Preisen von Amazon ergänzt, ersatzweise mit dem Stückpreis der letzten Lieferung."
+    "message": "Zeigt auf der Sparabo-Lieferseite eine Summe je Lieferung an. Fehlende Preise werden mit aktuellen Preisen von Amazon ergänzt, ersatzweise mit dem Stückpreis der letzten Lieferung."
   },
   "amazonRankingJumpMaster": {
     "message": "Button „Zum Ranking“"
   },
   "amazonRankingJumpMasterDesc": {
-    "message": "Oben auf Produktseiten den Button „Zum Ranking dieses Produkts“ anzeigen.",
+    "message": "Zeigt auf Produktseiten unter dem Produkttitel einen Link „Bestseller-Rang“ an (mit Rang und der genauesten Kategorie).",
     "description": "Master toggle description for the Amazon jump-to-ranking button"
   },
   "amazonRankingJumpButton": {
-    "message": "Zum Ranking dieses Produkts"
+    "message": "Bestseller-Rang"
   },
-  "amazonRankingJumpAriaLabel": {
-    "message": "Zum Ranking dieses Produkts"
+  "amazonRankingJumpRank": {
+    "message": "Nr. $RANK$",
+    "placeholders": {
+      "rank": { "content": "$1", "example": "2518" }
+    }
   },
   "amazonMerchantInfoMaster": {
     "message": "Badge Verkäufer / Versender"
   },
   "amazonMerchantInfoMasterDesc": {
-    "message": "Oben auf Produktseiten ein Badge für Verkäufer / Versender anzeigen (Versand durch Amazon = grün / Marktplatz = oranger Hinweis).",
+    "message": "Zeigt unter dem Produkttitel ein Tag für Verkäufer / Versender an (Amazon direkt = grün / Marktplatz, Versand durch Amazon = hell-bernsteinfarben / Marktplatz, Versand durch Verkäufer = bernsteinfarben / unklar = grau).",
     "description": "Master toggle description for the Amazon seller / shipper badge"
   },
   "amazonMerchantInfoSoldBy": {
-    "message": "Verkauf"
+    "message": "Verkauf durch"
   },
   "amazonMerchantInfoShipsFrom": {
-    "message": "Versand"
+    "message": "Versand durch"
+  },
+  "amazonMerchantInfoSoldShipsBy": {
+    "message": "Verkauf und Versand durch"
+  },
+  "amazonMerchantInfoFba": {
+    "message": "Marktplatz-Verkäufer, Versand durch Amazon"
   },
   "amazonMerchantInfoAriaAmazon": {
-    "message": "Versand durch Amazon"
+    "message": "Direktverkauf durch Amazon"
   },
   "amazonMerchantInfoAriaMarketplace": {
     "message": "Marktplatz-Angebot"
   },
   "amazonMerchantInfoAriaUnknown": {
-    "message": "Verkäufer nicht geprüft"
+    "message": "Direktverkauf durch Amazon nicht bestätigt"
   },
   "searchFixerMaster": {
     "message": "YouTube-Erweiterungen"
@@ -823,6 +832,15 @@
   },
   "amazonTotalUnavailable": {
     "message": "Summe konnte nicht abgerufen werden"
+  },
+  "amazonTotalUnavailableNote": {
+    "message": "Seite neu laden, um es erneut zu versuchen"
+  },
+  "amazonTotalPreviousCount": {
+    "message": "$COUNT$ Artikel mit dem früheren Preis berechnet",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
   },
   "subsAllShortcutLabel": {
     "message": "Alle Abos"

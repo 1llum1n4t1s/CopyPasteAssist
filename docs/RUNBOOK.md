@@ -12,7 +12,7 @@
 | 種別 | 典型症状 | first 5 minutes |
 |---|---|---|
 | **音量ブースター無音化** | 「音量ブースター ON で 5 分後ぐらいから音が出ない」 | §2-A |
-| **DOM 機能停止** | 「Amazon 月別合計が出ない」「Instagram から Reels が消えない」 | §2-B |
+| **DOM 機能停止** | 「Amazon 配送ごとの合計が出ない」「Instagram から Reels が消えない」 | §2-B |
 | **リリース失敗** | タグ vX.Y.Z の push で publish.yml が fail | §2-C |
 | **storage 破損** | popup を開くと全 OFF に戻る | §2-D |
 | **拡張機能リロード後の挙動** | 「拡張機能の更新後、機能が動かなくなった」 | §2-E |
@@ -99,7 +99,7 @@ Firefox の音量ブースターは、旧 content script sandbox が即時 clean
 |---|---|---|
 | YouTube `/feed/channels` | subs グリッドのチャンネルリスト取得失敗 | exponential backoff 2s→60s（`subsListFetchBackoffMs`） |
 | YouTube channel HTML (videoId 抽出) | 該当チャンネルのサムネが mqdefault.jpg にフォールバック → 全失敗で空 | sessionStorage 24h cache でヒット時はネット不要 |
-| Amazon DOM 変更 | 月別合計が表示されない（silent fail） | F-003 余地（DOM mismatch 検知未実装） |
+| Amazon DOM 変更 | 配送ごとの合計が表示されない（silent fail） | F-003 余地（DOM mismatch 検知未実装） |
 | Instagram DOM 変更 | 該当機能だけ silent fail | Elements パネルでセレクターと DOM を照合 |
 | TikTok DOM 変更 | 該当機能だけ silent fail | F-003 余地（DOM mismatch 検知未実装） |
 | chrome.tabCapture user gesture 要件 | 新規タブで音量ブースター初回適用失敗 | popup を開く操作が user gesture になる |

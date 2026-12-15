@@ -322,7 +322,12 @@
     }));
     const total = values.reduce((sum, value) => sum + value.amount, 0);
     if (!Number.isFinite(total) || total <= 0) throw new Error("Total");
-    return { total, reference: items.some((item) => item.price === null), previous: values.some((value) => value.previous) };
+    return {
+      total, reference: items.some((item) => item.price === null),
+      previous: values.some((value) => value.previous),
+      // 前回の価格で補った商品の数（どの分が推定か分かるように注記へ出す）。
+      previousCount: values.filter((value) => value.previous).length,
+    };
   }
 
   function renderAsync(owner, target, signature, work) {
@@ -410,15 +415,28 @@
       root.setAttribute("role", "note");
       target.append(root);
     }
-    const msg = (key, fallback) => ScanRunner.safeMsg(key, fallback);
+    const msg = (key, fallback, substitutions) => ScanRunner.safeMsg(key, fallback, substitutions);
     const ready = state.status === "ready";
+    const failed = !ready && state.status !== "loading";
     const label = ready ? (state.previous ? msg("amazonTotalPreviousReference", "Estimated total (includes previous prices)")
       : state.reference ? msg("amazonTotalReference", "Estimated total (current prices)") : msg("amazonTotalText", "Total"))
       : state.status === "loading" ? msg("amazonTotalLoading", "Loading total…") : msg("amazonTotalUnavailable", "Could not retrieve the total");
-    const description = state.reference ? msg("amazonTotalReferenceNote", "The billed amount may change") : "";
-    const fingerprint = JSON.stringify([label, ready ? state.total : null, description]);
+    // 注記: 推定を含むときは「請求額が変わりうる」と、前回の価格で補った点数。失敗時は再試行の方法。
+    const notes = [];
+    if (state.reference) notes.push(msg("amazonTotalReferenceNote", "The billed amount may change"));
+    if (ready && state.previous && state.previousCount > 0) {
+      notes.push(msg("amazonTotalPreviousCount", `${state.previousCount} item(s) use the previous price`, String(state.previousCount)));
+    }
+    if (failed) notes.push(msg("amazonTotalUnavailableNote", "Reload the page to try again"));
+    const description = notes.join(" / ");
+    const status = ready ? "ready" : failed ? "failed" : "loading";
+    const fingerprint = JSON.stringify([label, ready ? state.total : null, description, status, Boolean(ready && state.reference)]);
     if (root.dataset.value === fingerprint) return;
     root.dataset.value = fingerprint;
+    // 状態ごとに見た目を変える（CSS の data-status / data-estimate）。取得中は支援技術にも「更新中」と伝える。
+    root.setAttribute("data-status", status);
+    if (ready && state.reference) root.setAttribute("data-estimate", "true"); else root.removeAttribute("data-estimate");
+    if (status === "loading") root.setAttribute("aria-busy", "true"); else root.removeAttribute("aria-busy");
     root.replaceChildren();
     const inner = document.createElement("div");
     inner.className = `${rootClass}__inner`;
@@ -429,7 +447,8 @@
     if (ready) {
       const price = document.createElement("span");
       price.className = `${rootClass}__price`;
-      price.textContent = `¥${state.total.toLocaleString()}`;
+      // 表示言語に依らず桁区切りはカンマにそろえる（Amazon.co.jp は日本円の表記）。
+      price.textContent = `¥${state.total.toLocaleString("ja-JP", { maximumFractionDigits: 2 })}`;
       inner.append(price);
     }
     root.append(inner);

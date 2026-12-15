@@ -291,45 +291,54 @@
     "message": "Falha ao iniciar a lupa"
   },
   "amazonDeliveryMaster": {
-    "message": "Total mensal do Assine e Economize"
+    "message": "Total do Assine e Economize por entrega"
   },
   "amazonDeliveryMasterDesc": {
-    "message": "Mostra o total por mês na página de entregas do Assine e Economize. Preços ausentes são preenchidos com os preços atuais da Amazon ou, se indisponíveis, com o preço unitário da entrega anterior."
+    "message": "Mostra o total por entrega na página de entregas do Assine e Economize. Preços ausentes são preenchidos com os preços atuais da Amazon ou, se indisponíveis, com o preço unitário da entrega anterior."
   },
   "amazonRankingJumpMaster": {
     "message": "Botão para ir ao ranking"
   },
   "amazonRankingJumpMasterDesc": {
-    "message": "Mostre o botão \"Ir para o ranking deste produto\" no topo das páginas de produto.",
+    "message": "Mostra um link \"Ranking de mais vendidos\" abaixo do título do produto (com a posição e a categoria mais específica).",
     "description": "Master toggle description for the Amazon jump-to-ranking button"
   },
   "amazonRankingJumpButton": {
-    "message": "Ir para o ranking deste produto"
+    "message": "Ranking de mais vendidos"
   },
-  "amazonRankingJumpAriaLabel": {
-    "message": "Ir para o ranking deste produto"
+  "amazonRankingJumpRank": {
+    "message": "n.º $RANK$",
+    "placeholders": {
+      "rank": { "content": "$1", "example": "2518" }
+    }
   },
   "amazonMerchantInfoMaster": {
     "message": "Selo de vendedor / remetente"
   },
   "amazonMerchantInfoMasterDesc": {
-    "message": "Mostre um selo de vendedor / remetente no topo das páginas de produto (vendido pela Amazon = verde / marketplace = alerta laranja).",
+    "message": "Mostra uma etiqueta de vendedor / remetente abaixo do título do produto (venda direta da Amazon = verde / marketplace enviado pela Amazon = âmbar claro / marketplace enviado pelo vendedor = âmbar / não confirmado = cinza).",
     "description": "Master toggle description for the Amazon seller / shipper badge"
   },
   "amazonMerchantInfoSoldBy": {
-    "message": "Vendido"
+    "message": "Vendido por"
   },
   "amazonMerchantInfoShipsFrom": {
-    "message": "Enviado"
+    "message": "Enviado por"
+  },
+  "amazonMerchantInfoSoldShipsBy": {
+    "message": "Vendido e enviado por"
+  },
+  "amazonMerchantInfoFba": {
+    "message": "Vendedor de marketplace, enviado pela Amazon"
   },
   "amazonMerchantInfoAriaAmazon": {
-    "message": "Fulfillment pela Amazon"
+    "message": "Vendido pela Amazon"
   },
   "amazonMerchantInfoAriaMarketplace": {
     "message": "Anúncio de marketplace"
   },
   "amazonMerchantInfoAriaUnknown": {
-    "message": "Vendedor não verificado"
+    "message": "Não é possível confirmar a venda direta da Amazon"
   },
   "searchFixerMaster": {
     "message": "Melhorias do YouTube"
@@ -823,6 +832,15 @@
   },
   "amazonTotalUnavailable": {
     "message": "Não foi possível obter o total"
+  },
+  "amazonTotalUnavailableNote": {
+    "message": "Recarregue a página para tentar novamente"
+  },
+  "amazonTotalPreviousCount": {
+    "message": "$COUNT$ item(ns) com o preço anterior",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
   },
   "subsAllShortcutLabel": {
     "message": "Todas as inscrições"

@@ -204,8 +204,8 @@ popup のメモ帳タブは background と port `vuora-memo`（`SenderCheck.isFr
 - 再キャプチャ debounce 500ms は `chrome.tabs.captureVisibleTab` の Chrome 公式レート上限 (2fps = 500ms 周期) と一致させる安全値
 - background の `LOUPE_REQUEST_CAPTURE` ハンドラは **`tabId === activeTabId` を assert** してから撮影 (`chrome.tabs.query({ active: true, windowId })` で確認、バックグラウンドタブからの別タブピクセル取得を遮断 / /rere A1-I1)
 
-### Amazon 定期おトク便 月別合計 (`src/content/amazon-delivery-total.js`)
-`*://www.amazon.co.jp/auto-deliveries*` 限定。`amazonDeliveryTotalEnabled` (boolean) で master 制御。現行の配送明細を読み取り、配送月ごとの合計を計算してページに挿入する。従来の表示形式では明細の完全性を確認できないため、合計は表示しない。
+### Amazon 定期おトク便 配送ごとの合計 (`src/content/amazon-delivery-total.js`)
+`*://www.amazon.co.jp/auto-deliveries*` 限定。`amazonDeliveryTotalEnabled` (boolean) で master 制御。現行の配送明細を読み取り、配送ごとの合計を計算してページに挿入する。従来の表示形式では明細の完全性を確認できないため、合計は表示しない。
 
 **フリーズ対策**: 旧実装は `MutationObserver(subtree: true)` 監視中に自身が `target.append(root)` / `priceEl.textContent = ...` で DOM を書き戻すと再発火 → 再 render → 無限ループでブラウザがフリーズする問題があった。修正版は **rAF coalesce + observer disconnect / takeRecords / reconnect ガード** パターン:
 1. `scheduleRender()` を `requestAnimationFrame` で 1 フレームに 1 回に圧縮
@@ -219,20 +219,20 @@ popup のメモ帳タブは background と port `vuora-memo`（`SenderCheck.isFr
 **取得境界と寿命**: 同一の `https://www.amazon.co.jp` だけを許可し、認証 Cookie を Amazon にだけ送る。GET・`no-referrer` を使用し、他オリジンとリダイレクトを拒否する。配送・登録・履歴・注文の識別子、商品 URL と IP アドレスは Amazon に伝わるが、注文・購入・配送を変更せず、開発者サーバーにも送信しない。取得 HTML 内の住所・支払情報などは保存・ログ化・描画せず、必要な商品識別情報・価格・数量だけを抽出する。最大2件同時、重複要求を共有し、結果はページ内メモリだけで保持する。OFF・遷移時は取得を中止してキャッシュを破棄し、再読み込み時に再取得する。OFF 時は observer 切断 + 合計表示を全撤去する。既存のホスト権限内で動作し、新たな権限は追加しない。
 
 ### Amazon ランキングへ移動ボタン (`src/content/amazon-ranking-jump.js` + `src/content/amazon-ranking-jump.css`)
-`*://www.amazon.co.jp/*` 限定（top frame のみ）。`amazonRankingJumpEnabled` (boolean、デフォルト OFF オプトイン) 1 storage key で master 制御。商品詳細欄の「Amazon 売れ筋ランキング」リンクは商品ページごとに出現位置がバラバラで探しにくいので、商品情報の最上部（`#title_feature_div` の直前を第一候補にフォールバック順に挿入）に「この商品が所属するランキングへ移動」ボタン (`<a href>`) を 1 つ集約して表示する。クリックでブラウザ標準ナビゲーションにより**同じタブ**でランキングへ移動。外部送信ゼロ・純粋 DOM 操作（価格・履歴の取得は一切しない）。
+`*://www.amazon.co.jp/*` 限定（top frame のみ）。`amazonRankingJumpEnabled` (boolean、デフォルト OFF オプトイン) 1 storage key で master 制御。商品詳細欄の「Amazon 売れ筋ランキング」リンクは商品ページごとに出現位置がバラバラで探しにくいので、商品名と著者の下の共有の 1 行（`AmazonProductBar`。`#bylineInfo_feature_div` → `#title_feature_div` の直後、無ければ `#centerCol` 等の先頭、最後は body 先頭の順に挿入。タイトルは押し下げない）に、白地・枠線の補助リンク「売れ筋ランキング 2,518位 人工知能 ›」(`<a href>`、`role` や `aria-label` は付けず見える文字をリンク名にする) を 1 つ集約して表示する。順位は詳細欄の同じ行から `AmazonRankingJump.parseRank` で読み、取れなければカテゴリ名だけ出す。クリックでブラウザ標準ナビゲーションにより**同じタブ**でランキングへ移動。外部送信ゼロ・純粋 DOM 操作（価格・履歴の取得は一切しない）。
 
 **移動先選定**: `AmazonRankingJump.DETAIL_CONTAINER_SELECTORS`（`#detailBulletsWrapper_feature_div` 等の商品詳細コンテナ id 群）の中の `a[href*="bestsellers/"]` だけを走査する（カテゴリページ等の無関係なベストセラーリンクを拾わず**商品ページで自己ゲート**）。集めた href から `AmazonRankingJump.selectTargetHref` で「一番細かいサブカテゴリ」= ノード id を持つサブカテゴリリンク (`/bestsellers/<slug>/<digits>/`) のうち DOM 上で最後のものを選ぶ（Amazon は広い→細かいの順に並べるため）。サブカテゴリが無ければ最後のリンクにフォールバック。`isSubcategoryHref` / `selectTargetHref` は actions.js の純粋関数で、`test/actions.test.js` が境界値を検証する。
 
 **実装上の不変条件**: top frame 限定、`window.__cpaAmazonRankingJumpRunning` で二重実行防止。MutationObserver で遅延読み込みされる商品詳細欄に追従し、自分のボタン挿入 / href 更新による再発火は **rAF coalesce + disconnect → render → takeRecords → observe ガード**（定期おトク便と同型）で抑える。ボタンは差分更新（href / カテゴリ名が変化時のみ書き込み）+ `isConnected` チェックで Amazon の再 render による剥落時に再挿入。context invalidation guard で orphan 化時に observer disconnect + ボタン撤去。master OFF / 非商品ページ（ランキングリンク無し）でボタン撤去。
 
 ### Amazon 販売元・出荷元バッジ (`src/content/amazon-merchant-info.js` + `src/content/amazon-merchant-info.css`)
-`*://www.amazon.co.jp/*` 限定（top frame のみ）。`amazonMerchantInfoEnabled` (boolean、デフォルト OFF オプトイン) 1 storage key で master 制御。Amazon の隠し div (`#merchantInfoFeature_feature_div` / `#fulfillerInfoFeature_feature_div`) から販売元と出荷元を抽出し、商品情報の最上部（**ランキングへ移動ボタンの直後**、`insertAdjacentElement("afterend", ...)` で隣接配置。ランキングボタンが無い場合は `#title_feature_div` の直前等 ranking と同じフォールバック順）に **クリック不可の情報バッジ** (`<span role="img">`) を挿入する。表示は「📦 販売: XXX / 出荷: YYY」の 2 段構成で、**Amazon 直販 = 緑バッジ（落ち着いた信頼色）/ マーケット出品 = オレンジ警告バッジ** で詐欺マーケットプレイス回避の視覚シグナルになる。外部送信ゼロ・純粋 DOM 操作。
+`*://www.amazon.co.jp/*` 限定（top frame のみ）。`amazonMerchantInfoEnabled` (boolean、デフォルト OFF オプトイン) 1 storage key で master 制御。Amazon の隠し div (`#merchantInfoFeature_feature_div` / `#fulfillerInfoFeature_feature_div`) から販売元と出荷元を抽出し、ランキングリンクと同じ共有の 1 行（`AmazonProductBar`。並びは CSS の `order` で固定: リンク → タグ）に **クリック不可の情報タグ** (平らな `<span>`、`role` / `aria-label` なし) を挿入する。表示は「見出し（判定語）+ 販売元・出荷元」で、判定は色だけに頼らず見出しの文字と単色 SVG アイコンの形でも伝える。種別は `AmazonMerchantInfo.classify` が決める 4 つ: **amazon（直販・緑）/ fba（マーケット出品・Amazon 出荷・淡い琥珀）/ marketplace（マーケット出品・出品者出荷・琥珀）/ unknown（直販か確認できない・灰）**。外部送信ゼロ・純粋 DOM 操作。
 
-**Amazon 直販判定**: `AmazonMerchantInfo.parseIsInternal(scriptText)` が `#merchantInfoFeature_feature_div` 内 `<script>` 埋め込み JSON (`{"marketplaceId":"...","isInternal":true|false,"merchantId":"..."}`) から `isInternal` フラグを抽出する。これは Amazon 自身が出す信頼できるフラグ。script が欠落していた場合は `AmazonMerchantInfo.isAmazonOwnedName(name)` で販売元名に "Amazon" / "Amazon.co.jp" / "Amazon.com" が含まれるかの保険判定にフォールバック。両純粋関数とも `test/actions.test.js` で境界値テスト。
+**Amazon 直販判定**: `AmazonMerchantInfo.parseIsInternal(scriptText)` が `#merchantInfoFeature_feature_div` 内 `<script>` 埋め込み JSON (`{"marketplaceId":"...","isInternal":true|false,"merchantId":"..."}`) から `isInternal` フラグを抽出する。これは Amazon 自身が出す信頼できるフラグ。script が欠落していた場合は販売元名で決める: `AmazonMerchantInfo.isAmazonDirectName(name)`（NFKC + 小文字化の**完全一致**）なら直販、`isAmazonOwnedName(name)`（部分一致）だけなら unknown（Amazon らしく見えるマーケット出品者の恐れ）、それ以外はマーケット。書籍など Amazon 直販のページには `isInternal` を持つ script が無いため、完全一致の名前判定が必要。これらの純粋関数とも `test/actions.test.js` で境界値テスト。
 
 **DOM データ source**:
 1. **販売元名**: `#merchantInfoFeature_feature_div span.offer-display-feature-text-message` の最初の textContent（マーケット商品でも `visible: false` の隠し div として値は埋まっている）
-2. **出荷元名**: `#fulfillerInfoFeature_feature_div span.offer-display-feature-text-message` の最初の textContent。取れなければ「販売元 = 出荷元」と推定（Amazon 直販で fulfillerInfo が省略されているケースに対応、Amazon が 1 値集約表示している UI と整合）
+2. **出荷元名**: `#fulfillerInfoFeature_feature_div span.offer-display-feature-text-message` の最初の textContent。取れなければ `null` のままにして出荷元は表示しない（販売元と同じだと推定して事実のように見せない）。販売元と出荷元が同じなら「販売元・出荷元 X」と 1 つにまとめる
 3. **isInternal フラグ**: `#merchantInfoFeature_feature_div script` を全部走査、`parseIsInternal` で boolean が取れた最初の値を採用
 
 **実装上の不変条件**: top frame 限定、`window.__cpaAmazonMerchantInfoRunning` で二重実行防止。MutationObserver で遅延読み込みされる商品詳細欄に追従し、自分のバッジ挿入による再発火は **rAF coalesce + disconnect → render → takeRecords → observe ガード**（ranking 移動 / 定期おトク便と同型）で抑える。バッジは差分更新（販売元・出荷元・variant が変化時のみ書き込み）+ `isConnected` チェックで再挿入。context invalidation guard で orphan 化時に observer disconnect + バッジ撤去。master OFF / 非商品ページ（merchantInfoFeature_feature_div 内の span 値が無い）でバッジ撤去。CSS の `data-variant="amazon"` / `data-variant="marketplace"` 属性で色切替（緑系 / オレンジ系）、light / dark テーマ両対応。

@@ -291,45 +291,54 @@
     "message": "无法启动放大镜"
   },
   "amazonDeliveryMaster": {
-    "message": "Subscribe & Save 月度合计"
+    "message": "Subscribe & Save 每次配送合计"
   },
   "amazonDeliveryMasterDesc": {
-    "message": "在 Subscribe & Save 配送页面显示按月合计。价格缺失时，使用 Amazon 当前价格补全；无法获取时使用上次配送的单价。"
+    "message": "在 Subscribe & Save 配送页面显示每次配送的合计。价格缺失时，使用 Amazon 当前价格补全；无法获取时使用上次配送的单价。"
   },
   "amazonRankingJumpMaster": {
     "message": "跳转排名按钮"
   },
   "amazonRankingJumpMasterDesc": {
-    "message": "在商品页顶部显示“前往该商品排名”按钮。",
+    "message": "在商品页的商品名称下方显示“畅销排名”链接（含名次和最细分的类别）。",
     "description": "Master toggle description for the Amazon jump-to-ranking button"
   },
   "amazonRankingJumpButton": {
-    "message": "前往该商品排名"
+    "message": "畅销排名"
   },
-  "amazonRankingJumpAriaLabel": {
-    "message": "前往该商品排名"
+  "amazonRankingJumpRank": {
+    "message": "第 $RANK$ 名",
+    "placeholders": {
+      "rank": { "content": "$1", "example": "2518" }
+    }
   },
   "amazonMerchantInfoMaster": {
     "message": "卖家/发货方标识"
   },
   "amazonMerchantInfoMasterDesc": {
-    "message": "在商品页顶部显示卖家/发货方标识（亚马逊自营发货 = 绿色 / 第三方卖家 = 橙色警告）。",
+    "message": "在商品名称下方显示卖家/发货方标签（亚马逊自营 = 绿色 / 第三方卖家·亚马逊发货 = 浅琥珀色 / 第三方卖家·卖家发货 = 琥珀色 / 未确认 = 灰色）。",
     "description": "Master toggle description for the Amazon seller / shipper badge"
   },
   "amazonMerchantInfoSoldBy": {
-    "message": "销售"
+    "message": "卖家"
   },
   "amazonMerchantInfoShipsFrom": {
-    "message": "发货"
+    "message": "发货方"
+  },
+  "amazonMerchantInfoSoldShipsBy": {
+    "message": "卖家及发货方"
+  },
+  "amazonMerchantInfoFba": {
+    "message": "第三方卖家，亚马逊发货"
   },
   "amazonMerchantInfoAriaAmazon": {
-    "message": "亚马逊自营发货"
+    "message": "亚马逊自营"
   },
   "amazonMerchantInfoAriaMarketplace": {
     "message": "第三方卖家商品"
   },
   "amazonMerchantInfoAriaUnknown": {
-    "message": "卖家未确认"
+    "message": "无法确认是否为亚马逊自营"
   },
   "searchFixerMaster": {
     "message": "YouTube 增强"
@@ -823,6 +832,15 @@
   },
   "amazonTotalUnavailable": {
     "message": "无法获取合计"
+  },
+  "amazonTotalUnavailableNote": {
+    "message": "重新加载页面即可重试"
+  },
+  "amazonTotalPreviousCount": {
+    "message": "$COUNT$ 件商品使用上次价格计算",
+    "placeholders": {
+      "count": { "content": "$1", "example": "2" }
+    }
   },
   "subsAllShortcutLabel": {
     "message": "全部订阅"

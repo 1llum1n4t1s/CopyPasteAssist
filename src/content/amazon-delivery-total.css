@@ -1,14 +1,19 @@
 /*
- * Amazon 定期おトク便 月別合計金額表示のスタイル。
+ * Amazon 定期おトク便 配送ごとの合計金額表示のスタイル。
  *
  * 固定クラス名（`__cpa-amzn-delivery-total` prefix）で構成し、React や CSS Modules による
  * 動的クラス名生成は使わずに、Amazon の既存スタイルにそっと馴染むデザインにする。
  *
  * 設計方針:
- *   - Amazon 公式 UI（オレンジ #ff9900 / 茶色 #232f3e / 価格赤 #b12704）と調和する
- *     彩度のあるシステムにする。プロジェクトの茜アクセントは持ち込まない（Amazon の文脈では浮く）
- *   - 価格表示は太字で大きく、`monospace` で桁を揃える
- *   - 既存の左カラム下部に貼り付くようマージンと余白を最小化
+ *   - Amazon の標準部品（`a-box`: 薄い灰の枠線・角丸 8px・#f7fafa の面）に近づけ、注意喚起の枠
+ *     （琥珀のグラデーション）には見せない。プロジェクトの茜アクセントは持ち込まない（Amazon の文脈では浮く）
+ *   - 状態を見た目で分ける（JS が付ける data 属性）:
+ *       data-status="loading"  : 面なし・薄い文字（取得中）
+ *       data-status="ready"    : 標準の面（確定した合計）
+ *       data-estimate="true"   : 琥珀の淡い面（推定を含む参考合計。請求額が変わりうる）
+ *       data-status="failed"   : 面も枠もない小さな灰色の文字（失敗。月ごとに並んでも邪魔にしない）
+ *   - 書体はページから継承する。数字の桁は tabular-nums でそろえる（等幅フォントは使わない）
+ *   - 押せない要素なので、ホバーの影などの反応は付けない
  */
 
 .__cpa-amzn-delivery-total {
@@ -19,11 +24,39 @@
   width: 100%;
   margin-top: 12px;
   padding: 10px 14px;
-  background: linear-gradient(180deg, #fff8ec 0%, #ffeed1 100%);
-  border: 1px solid #f0c97c;
+  background: #f7fafa;
+  border: 1px solid #d5d9d9;
   border-radius: 8px;
   /* Amazon ページの a-* スタイルとぶつからないよう詳細度はそのまま、
      値は !important なしで自然に効かせる（Amazon が強い時だけ切る） */
+}
+
+/* 推定を含む参考合計: 確定した合計と見分けるため淡い琥珀にする */
+.__cpa-amzn-delivery-total[data-estimate="true"] {
+  background: #fff9ec;
+  border-color: #e7c37a;
+}
+
+/* 取得中: 面を出さず、文字だけで待っていることを伝える */
+.__cpa-amzn-delivery-total[data-status="loading"] {
+  background: transparent;
+}
+
+.__cpa-amzn-delivery-total[data-status="loading"] .__cpa-amzn-delivery-total__txt {
+  font-weight: 400;
+  color: #565959;
+}
+
+/* 失敗: 面も枠も外し、小さな灰色の文字にする（配送の数だけ並んでも目立たない） */
+.__cpa-amzn-delivery-total[data-status="failed"] {
+  padding: 4px 0;
+  background: transparent;
+  border-color: transparent;
+}
+
+.__cpa-amzn-delivery-total[data-status="failed"] .__cpa-amzn-delivery-total__txt {
+  font-weight: 400;
+  color: #565959;
 }
 
 .__cpa-amzn-delivery-total__inner {
@@ -35,43 +68,31 @@
 }
 
 .__cpa-amzn-delivery-total__txt {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  color: #4f3a1a;
-  letter-spacing: 0.04em;
+  color: #0f1111;
   margin-right: auto;
 }
 
 .__cpa-amzn-delivery-total__price {
   white-space: nowrap;
-  /* 数字を tabular で整列 */
+  /* 数字を tabular で整列（書体はページから継承） */
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-  font-family: "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas, "Liberation Mono", monospace;
   font-size: 20px;
   font-weight: 700;
   color: #b12704;
   line-height: 1.1;
-  letter-spacing: -0.01em;
 }
 
 .__cpa-amzn-delivery-total__note {
   margin-top: 5px;
   font-size: 12px;
   line-height: 1.4;
-  color: #5b4322;
+  color: #565959;
 }
 
 /* Amazon の固定カルーセル高で合計が隠れないよう、表示中だけ内容に合わせる。 */
 #deliveriesDesktopScroller:has(.__cpa-amzn-delivery-total) .a-carousel-viewport,
 #deliveriesDesktopScroller:has(.__cpa-amzn-delivery-total) .a-carousel {
   height: auto !important;
-}
-
-/* ホバーで微かな影（同月の合計だと意識させる視覚フィードバック） */
-.__cpa-amzn-delivery-total {
-  transition: box-shadow 160ms ease, transform 160ms ease;
-}
-.__cpa-amzn-delivery-total:hover {
-  box-shadow: 0 1px 4px rgba(177, 39, 4, 0.18);
 }

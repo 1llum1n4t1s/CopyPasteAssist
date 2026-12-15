@@ -200,9 +200,12 @@
    * merchant-info) や try/catch 無しのインライン (delivery-total) で持っていた
    * `chrome.i18n.getMessage(key) || fallback` を集約する。orphan 化後も fallback を返して安全。
    */
-  function safeMsg(key, fallback) {
+  function safeMsg(key, fallback, substitutions) {
     try {
-      return chrome.i18n.getMessage(key) || fallback;
+      // 置換値（$1 など）が要るメッセージだけ第 2 引数を渡す。
+      return (substitutions === undefined
+        ? chrome.i18n.getMessage(key)
+        : chrome.i18n.getMessage(key, substitutions)) || fallback;
     } catch {
       return fallback;
     }

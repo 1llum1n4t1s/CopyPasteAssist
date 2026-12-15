@@ -12,6 +12,8 @@ Instagram の非表示処理、動画操作、Instagram / TikTok の画像保存
 - Space は対象動画があるときだけ capture で既存処理を抑止します。入力・編集中は除外し、長押しで再生状態を連続反転しません。対象選択は `InstagramCleaner.selectVideoCandidate`、DOM とキー購読の寿命は専用 script が管理します。OFF・DOM 切断・context 失効で所有 UI と監視を撤去します。
 - 画像保存ボタンはコンテナ単位ではなく画像単位で所有します。同じコンテナに複数画像があってもボタンの URL・位置・撤去先を対応させ、挿入時の所有先を記録して DOM 再構築後の別画像を巻き込みません。TikTok のリンク・picture・span は挿入先から外し、安全な祖先が body / html しかなければ挿入を見送ります。
 
+Amazon 商品ページのランキングリンクと販売元・出荷元タグは、商品名と著者の下の共有の 1 行（`actions.js` の `AmazonProductBar`）へ入ります。2 つの content script は描画の先後が決まらないため、行は先に描画した側が作り、並び順は CSS の `order` で固定します。各機能は自分の要素だけを撤去し、行は空になったときだけ取り除きます。販売元の種別は `AmazonMerchantInfo.classify` が決め、色だけに頼らず文字でも示します。直販を確かめられないときは「確認できません」とし、出荷元が取れないときに販売元から推定しません。
+
 具体的な候補選択順やセレクタは [機能別実装詳細](../../references/architecture.md)、回帰テストと実ブラウザ確認の手順は [AGENTS.md](../agents/architecture-map.md) を参照してください。
 
 ## 設計判断: サイト適用を content script に分離する

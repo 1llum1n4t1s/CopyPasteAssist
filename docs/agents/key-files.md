@@ -7,7 +7,6 @@
 - `src/content/early-framework.js` と各サイトの early script は、master と対象機能が明示的に ON と確認されるまで表示を変更しない。X のセレクタはロケールで変わる aria-label の文言に依存しない。
 - `src/background/background.js`: 送信元検証、設定配信と音量制御。Chrome の音量処理は `src/offscreen/`、Firefox は `src/content/volume-booster-mes.js`、DSP は共有。Firefox の DRM 保護メディアと bypass の注意点は [references/patterns.md](../../references/patterns.md) の音量ブースターのパターン。
 - `src/shared/kagayoi-support-*`: `@kagayoi/support-extension` の exact 固定版の逐語同期物。MV3 のためリモート JavaScript は実行せず、配置・配色は popup 側で行う。
-- `memory-bank/WebRestrictionRemoval/*.md` はホスト側ファイルを直接操作せず memory-bank-mcp 経由で扱う。
 
 ## 旧呼称 drift check
 

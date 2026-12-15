@@ -5,7 +5,7 @@
 | コンポーネント | 責務 | 境界 |
 |---|---|---|
 | `src/popup/` | 10タブの設定 UI、設定の復元・保存、即時適用、カラーピッカー、メモ帳、問い合わせ導線 | サイト DOM は直接操作せず、設定と操作要求を storage または background へ渡す |
-| `src/lib/actions-core.js` / `actions-video.js` / `actions-loupe.js` / `actions-volume.js` / `actions.js` | 共通の Actions・StorageKeys、用途別の機能定義・純粋関数、SettingsSchema の単一情報源 | DOM・ブラウザ固有ライフサイクルを持たない |
+| `src/lib/actions-core.js` / `actions-video.js` / `actions-loupe.js` / `actions-volume.js` / `actions.js` | 共通の Actions・StorageKeys、用途別の機能定義・純粋関数、SettingsSchema の単一情報源 | ブラウザ固有ライフサイクルを持たない。DOM 操作は、2 つの content script が共有する挿入行 `AmazonProductBar`（`document` を引数で受け取る）だけの例外とする |
 | `src/background/background.js` | popup / content script の sender 検証、設定配布、ルーペ撮影、Chrome 音量処理の調停、Gemini Notebook RPC、設定移行 | UI とサイト DOM を持たず、権限が必要な処理を集約する |
 | `src/content/` | サイト別 DOM / CSS 適用、動画要素処理、HUD、画像ダウンロード | 対象 URL とフレームを manifest で限定し、機能 OFF または context 失効時に状態を戻す |
 | `src/lib/memo-crypto.js` / `src/background/memo-service.js` / `src/background/memo-sync.js` | メモ帳の暗号（`MemoCrypto`）、popup との port `vuora-memo` 経由の暗号化保存、`storage.sync` との同期 | 平文は popup と service worker のメモリ内だけに置く。port は `SenderCheck.isFromPopup` で検証（[メモ帳](memo.md)） |

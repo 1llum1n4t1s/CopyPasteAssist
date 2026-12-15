@@ -5,6 +5,10 @@ html.__cpa-wiki-active {
   --cpa-wiki-link: var(--color-progressive, #36c);
   --cpa-wiki-border: var(--border-color-base, #a2a9b1);
   --cpa-wiki-soft: var(--background-color-neutral, #f7f7f7);
+  /* 副次文字はテーマごとの実色で持つ（地色・カード・soft 面のすべてで 4.5:1 以上）。ここは元の配色の昼の値。 */
+  --cpa-wiki-muted: #54595d;
+  --cpa-wiki-faint: #636668;
+  --cpa-wiki-redlink: #a3211a;
   --cpa-wiki-font: system-ui, sans-serif;
   --cpa-wiki-heading-font: var(--cpa-wiki-font);
   --cpa-wiki-radius: 12px;
@@ -98,20 +102,33 @@ html.__cpa-wiki-active #mw-content-text :is(.infobox, .wikitable, .thumbinner, f
   border-radius: var(--cpa-wiki-radius-small);
 }
 /* 画像付き／本文のみは元の記事の段落と目次を残し、表示対象だけを切り替える。 */
-html.__cpa-wiki-active[data-cpa-wiki-article-style="pictures"] #mw-content-text :is(.mw-parser-output, .mw-parser-output section) > :is(table:not(.mw-collapsible, .infobox), .navbox, .metadata),
-html.__cpa-wiki-active[data-cpa-wiki-article-style="text"] #mw-content-text :is(.mw-parser-output, .mw-parser-output section) > :is(table:not(.mw-collapsible), .navbox, .metadata) {
+html.__cpa-wiki-active[data-cpa-wiki-article-style="pictures"] #mw-content-text :is(.mw-parser-output, .mw-parser-output section) > :is(table:not(.mw-collapsible, .infobox), .navbox, .metadata):not(.__cpa-wiki-shown),
+html.__cpa-wiki-active[data-cpa-wiki-article-style="text"] #mw-content-text :is(.mw-parser-output, .mw-parser-output section) > :is(table:not(.mw-collapsible), .navbox, .metadata):not(.__cpa-wiki-shown) {
   display: none !important;
 }
-html.__cpa-wiki-active[data-cpa-wiki-article-style="text"] #mw-content-text :is(.mw-parser-output, .mw-parser-output section) > :is(figure, .thumb, .gallery, video, audio, a.mw-file-description, a.image) {
+html.__cpa-wiki-active[data-cpa-wiki-article-style="text"] #mw-content-text :is(.mw-parser-output, .mw-parser-output section) > :is(figure, .thumb, .gallery, video, audio, a.mw-file-description, a.image):not(.__cpa-wiki-shown) {
   display: none !important;
 }
 
+html.__cpa-wiki-active.skin-theme-clientpref-night[data-cpa-wiki-theme="original"] {
+  --cpa-wiki-muted: #a2a9b1;
+  --cpa-wiki-faint: #8f959c;
+  --cpa-wiki-redlink: #ffa197;
+}
+@media (prefers-color-scheme: dark) {
+  html.__cpa-wiki-active.skin-theme-clientpref-os[data-cpa-wiki-theme="original"] {
+    --cpa-wiki-muted: #a2a9b1;
+    --cpa-wiki-faint: #8f959c;
+    --cpa-wiki-redlink: #ffa197;
+  }
+}
 html.__cpa-wiki-active[data-cpa-wiki-theme="light"] {
   --cpa-wiki-panel: #fff;
   --cpa-wiki-ink: #000;
-  --cpa-wiki-link: #3e69c5;
+  --cpa-wiki-link: #3d67c1;
   --cpa-wiki-border: #e1e1e1;
   --cpa-wiki-soft: #f7f7f7;
+  --cpa-wiki-muted: #474747; --cpa-wiki-faint: #6b6b6b;
   color-scheme: light;
 }
 html.__cpa-wiki-active[data-cpa-wiki-theme="sepia"] {
@@ -120,6 +137,7 @@ html.__cpa-wiki-active[data-cpa-wiki-theme="sepia"] {
   --cpa-wiki-link: #78492e;
   --cpa-wiki-border: #cfc1a8;
   --cpa-wiki-soft: #ece3d2;
+  --cpa-wiki-muted: #5d554b; --cpa-wiki-faint: #686056;
   color-scheme: light;
 }
 html.__cpa-wiki-active.__cpa-wiki-dark {
@@ -128,12 +146,15 @@ html.__cpa-wiki-active.__cpa-wiki-dark {
   --cpa-wiki-link: #8498ff;
   --cpa-wiki-border: #3a3a3a;
   --cpa-wiki-soft: #252525;
-  --color-subtle: color-mix(in srgb, var(--cpa-wiki-ink) 68%, var(--cpa-wiki-panel));
-  --color-placeholder: var(--color-subtle);
-  --color-disabled: var(--color-subtle);
+  --cpa-wiki-muted: #bababa;
+  --cpa-wiki-faint: #939393;
+  --cpa-wiki-redlink: #ffa197;
   color-scheme: dark;
 }
 html.__cpa-wiki-active:not([data-cpa-wiki-theme="original"]) {
+  --color-subtle: var(--cpa-wiki-muted);
+  --color-placeholder: var(--cpa-wiki-muted);
+  --color-disabled: var(--cpa-wiki-muted);
   --background-color-base: var(--cpa-wiki-panel);
   --background-color-neutral: var(--cpa-wiki-soft);
   --background-color-interactive-subtle: var(--cpa-wiki-soft);
@@ -151,6 +172,8 @@ html.__cpa-wiki-active:not([data-cpa-wiki-theme="original"]) :is(h1, h2, h3, h4,
   border-color: var(--cpa-wiki-border);
 }
 html.__cpa-wiki-active:not([data-cpa-wiki-theme="original"]) #mw-content-text a:not(.new) { color: var(--cpa-wiki-link); }
+/* 地図の出典表示は白地のまま（地図の一部）なので、リンクは白地向けの色にする。 */
+html.__cpa-wiki-active:not([data-cpa-wiki-theme="original"]) #mw-content-text .mw-kartographer-attribution a:not(.new) { color: #0645ad !important; }
 /* 記事テンプレートの固定配色を、現在のテーマの案内面へ合わせる。 */
 html.__cpa-wiki-active:not([data-cpa-wiki-theme="original"]) #mw-content-text :is(.pathnavbox, .ambox) {
   background-color: var(--cpa-wiki-soft) !important;
@@ -195,8 +218,27 @@ html.__cpa-wiki-active.__cpa-wiki-dark #mw-content-text .infobox > tbody > tr > 
   background-color: var(--cpa-wiki-soft) !important;
   color: var(--cpa-wiki-ink) !important;
 }
-html.__cpa-wiki-active.__cpa-wiki-dark #mw-content-text a.new { color: #ff9b91 !important; }
-html.__cpa-wiki-active.__cpa-wiki-dark :is(.mw-logo-wordmark, .mw-logo-tagline) { filter: invert(1); }
+html.__cpa-wiki-active:not([data-cpa-wiki-theme="original"]) #mw-content-text a.new { color: var(--cpa-wiki-redlink) !important; }
+/* ロゴの反転と面・文字の置き換えは画面だけ。紙にはサイト本来の色で出す。 */
+@media screen {
+  html.__cpa-wiki-active.__cpa-wiki-dark :is(.mw-logo-wordmark, .mw-logo-tagline) { filter: invert(1); }
+  /* Wikipedia の夜間指定は親の .skin-invert を反転するので、そこでは重ねて反転しない。 */
+  html.__cpa-wiki-active.__cpa-wiki-dark.skin-theme-clientpref-night .skin-invert :is(.mw-logo-wordmark, .mw-logo-tagline) { filter: none; }
+  /* テンプレートの固定配色で明暗がテーマと食い違う面・文字（content script が計算値から判定して付ける）。
+     画像・地図・グラフ・凡例と、罫線（警告の左線など）は変えない。 */
+  /* :not(#cpa-wiki-none) は、テンプレート向けの他の指定より確実に勝つための詳細度の底上げ。 */
+  html.__cpa-wiki-active body .__cpa-wiki-surface:not(#cpa-wiki-none):not(#cpa-wiki-none-2) {
+    background-color: var(--cpa-wiki-soft) !important;
+    color: var(--cpa-wiki-ink) !important;
+    text-shadow: none !important;
+  }
+  /* グラデーションだけを抜いた値を content script が変数で渡す。url() の背景画像は残る。 */
+  html.__cpa-wiki-active body .__cpa-wiki-flat:not(#cpa-wiki-none):not(#cpa-wiki-none-2) { background-image: var(--cpa-wiki-bg) !important; }
+  html.__cpa-wiki-active body .__cpa-wiki-t-ink:not(#cpa-wiki-none):not(#cpa-wiki-none-2) { color: var(--cpa-wiki-ink) !important; }
+  html.__cpa-wiki-active body .__cpa-wiki-t-link:not(#cpa-wiki-none):not(#cpa-wiki-none-2) { color: var(--cpa-wiki-link) !important; }
+  html.__cpa-wiki-active body .__cpa-wiki-t-dark:not(#cpa-wiki-none):not(#cpa-wiki-none-2) { color: #101418 !important; }
+  html.__cpa-wiki-active body .__cpa-wiki-t-light:not(#cpa-wiki-none):not(#cpa-wiki-none-2) { color: #fff !important; }
+}
 /* Vector の操作アイコンはマスクの背景色を使うため、暗色テーマでは本文色に揃える。 */
 html.__cpa-wiki-active.__cpa-wiki-dark .vector-icon:not(#mw-content-text *) {
   color: var(--cpa-wiki-ink) !important;
@@ -250,6 +292,7 @@ html:is(.__cpa-wiki-readable, .__cpa-wiki-narrow).__cpa-wiki-contents .mw-page-c
 .__cpa-wiki-toc li.__cpa-wiki-toc-sub { padding-inline-start: 14px; font-size: 12px; }
 .__cpa-wiki-toc a { display: block; padding: 4px 6px; color: var(--cpa-wiki-link); overflow-wrap: anywhere; }
 .__cpa-wiki-toc a:hover { text-decoration: underline; }
+.__cpa-wiki-toc li.__cpa-wiki-toc-folded { display: none; }
 html.__cpa-wiki-active .__cpa-wiki-toc a[aria-current="location"] {
   background: var(--cpa-wiki-soft);
   color: var(--cpa-wiki-link);
@@ -270,6 +313,33 @@ html.__cpa-wiki-active .__cpa-wiki-toc a[aria-current="location"] {
   padding: 16px;
   overflow-wrap: anywhere;
 }
+.__cpa-wiki-reference a { color: var(--cpa-wiki-link); text-decoration: underline; }
+/* 標準の表示設定のうち Vuora が上書きしている項目は、操作欄の代わりに理由を出す。 */
+.__cpa-wiki-native-note { display: none; margin: 4px 0; color: var(--cpa-wiki-muted); font-size: 12px; line-height: 1.6; }
+html.__cpa-wiki-override-font #skin-client-prefs-vector-feature-custom-font-size > .vector-menu-content,
+html.__cpa-wiki-override-width #skin-client-prefs-vector-feature-limited-width > .vector-menu-content,
+html.__cpa-wiki-override-theme #skin-client-prefs-skin-theme > .vector-menu-content,
+html.__cpa-wiki-override-width .vector-limited-width-toggle { display: none !important; }
+html.__cpa-wiki-override-font #skin-client-prefs-vector-feature-custom-font-size > .__cpa-wiki-native-note,
+html.__cpa-wiki-override-width #skin-client-prefs-vector-feature-limited-width > .__cpa-wiki-native-note,
+html.__cpa-wiki-override-theme #skin-client-prefs-skin-theme > .__cpa-wiki-native-note { display: block; }
+/* 表示モードで省いた図表は、位置のボタンからその場で表示できる。 */
+.__cpa-wiki-omitted, .__cpa-wiki-facts-more {
+  display: block;
+  clear: both;
+  margin: 12px 0;
+  padding: 7px 16px;
+  border: 1px solid var(--cpa-wiki-border);
+  border-radius: 999px;
+  background: var(--cpa-wiki-soft);
+  color: var(--cpa-wiki-ink);
+  font: 600 13px/1.5 system-ui, sans-serif;
+  cursor: pointer;
+}
+.__cpa-wiki-omitted:focus-visible, .__cpa-wiki-facts-more:focus-visible, .__cpa-wiki-image-dialog a:focus-visible { outline: 2px solid var(--cpa-wiki-link); outline-offset: 2px; }
+.__cpa-wiki-facts-more[hidden] { display: none; }
+.__cpa-wiki-lead { clear: both; margin: 4px 0 16px; text-align: center; }
+.__cpa-wiki-lead img { max-width: 100%; height: auto; }
 /* 標準プレビューの取得・有効状態には干渉しない。 */
 html.__cpa-wiki-previews .mwe-popups {
   background: var(--cpa-wiki-panel);
@@ -281,8 +351,11 @@ html.__cpa-wiki-previews .mwe-popups {
 html.__cpa-wiki-previews .mwe-popups .mwe-popups-extract {
   color: var(--cpa-wiki-ink);
   font-size: 16px;
-  line-height: 1.7;
+  line-height: 22px;
 }
+/* 抜粋の高さを行高の整数倍にして、最終行が途中で切れないようにする。 */
+html.__cpa-wiki-previews .mwe-popups.mwe-popups-is-tall .mwe-popups-extract { height: 176px; }
+html.__cpa-wiki-previews .mwe-popups.mwe-popups-is-not-tall .mwe-popups-extract { max-height: 132px; }
 .__cpa-wiki-image-dialog {
   box-sizing: border-box;
   max-width: calc(100vw - 32px);
@@ -294,22 +367,28 @@ html.__cpa-wiki-previews .mwe-popups .mwe-popups-extract {
 .__cpa-wiki-image-dialog canvas {
   display: block;
   margin: 12px auto;
-  width: min(1200px, calc(100vw - 68px));
+  /* canvas の固有サイズは画像の自然解像度。それ以上へ引き伸ばさず、画面に収まらないときだけ縮める。 */
+  width: auto;
   height: auto;
-  max-width: min(1400px, calc(100vw - 68px));
-  max-height: calc(100vh - 180px);
+  max-width: 100%;
+  max-height: calc(100vh - 210px);
   object-fit: contain;
 }
-.__cpa-wiki-image-dialog button {
+.__cpa-wiki-image-dialog button, .__cpa-wiki-image-dialog a {
   display: block;
+  width: fit-content;
   margin-inline-start: auto;
   padding: 6px 14px;
   border: 1px solid var(--cpa-wiki-border);
   border-radius: var(--cpa-wiki-radius-small);
   background: var(--cpa-wiki-panel);
   color: var(--cpa-wiki-ink);
+  text-decoration: none;
   cursor: pointer;
 }
+.__cpa-wiki-image-dialog a { margin: 12px auto 0; }
+html.__cpa-wiki-readable.__cpa-wiki-measure #mw-content-text .mw-parser-output :is(p, section > p) { max-width: 38em; }
+html.__cpa-wiki-readable.__cpa-wiki-measure #mw-content-text .mw-parser-output p:is(:lang(ja), :lang(zh), :lang(ko)) { max-width: 45em; }
 .__cpa-wiki-image-dialog p { margin: 0; max-width: 80ch; }
 @media (min-width: 1400px) {
   html:is(.__cpa-wiki-readable, .__cpa-wiki-narrow).__cpa-wiki-contents .mw-page-container-inner {
@@ -329,7 +408,7 @@ html.__cpa-wiki-previews .mwe-popups .mwe-popups-extract {
   html:is(.__cpa-wiki-readable, .__cpa-wiki-narrow) #content { padding: 16px !important; }
 }
 @media print {
-  .__cpa-wiki-toc, .__cpa-wiki-reference, .__cpa-wiki-image-dialog { display: none !important; }
+  .__cpa-wiki-toc, .__cpa-wiki-reference, .__cpa-wiki-image-dialog, .__cpa-wiki-omitted, .__cpa-wiki-facts-more { display: none !important; }
 }
 
 /* ============================================================
@@ -351,9 +430,6 @@ html.__cpa-wiki-modern {
   --cpa-wiki-title-size: clamp(34px, 3.8vw, 54px);
   --cpa-wiki-content-padding: 0px;
   --cpa-wiki-radius: 14px;
-  /* 補助色。original（Wikipedia の配色）でも Vector のトークンから同じ式で導く。 */
-  --cpa-wiki-muted: color-mix(in srgb, var(--cpa-wiki-ink) 72%, var(--cpa-wiki-panel));
-  --cpa-wiki-faint: color-mix(in srgb, var(--cpa-wiki-ink) 56%, var(--cpa-wiki-panel));
   --cpa-wiki-line: color-mix(in srgb, var(--cpa-wiki-border) 58%, var(--cpa-wiki-panel));
   --cpa-wiki-card: color-mix(in srgb, var(--cpa-wiki-soft) 58%, var(--cpa-wiki-panel));
   --cpa-wiki-tint: color-mix(in srgb, var(--cpa-wiki-link) 11%, var(--cpa-wiki-panel));
@@ -367,9 +443,6 @@ html.__cpa-wiki-modern:not([data-cpa-wiki-theme="original"]) {
   --background-color-input-binary--disabled: var(--cpa-wiki-border);
   --background-color-interactive-subtle--hover: var(--cpa-wiki-soft);
   --background-color-interactive-subtle--active: var(--cpa-wiki-soft);
-  --color-subtle: color-mix(in srgb, var(--cpa-wiki-ink) 72%, var(--cpa-wiki-panel));
-  --color-placeholder: var(--color-subtle);
-  --color-disabled: var(--color-subtle);
   --color-icon-subtle: var(--color-subtle);
   --border-color-subtle: var(--cpa-wiki-border);
 }
@@ -541,7 +614,7 @@ html.__cpa-wiki-modern .__cpa-wiki-toc li.__cpa-wiki-toc-sub { padding-inline-st
     padding: 5px 10px 5px 13px;
     margin-inline-start: -1px;
     border-inline-start: 2px solid transparent;
-    color: color-mix(in srgb, var(--cpa-wiki-ink) 84%, var(--cpa-wiki-panel));
+    color: var(--cpa-wiki-ink);
     font-size: 13px;
     line-height: 1.5;
     border-start-end-radius: 8px;
@@ -785,6 +858,8 @@ html.__cpa-wiki-modern #mw-content-text .mw-parser-output > :is(p, ul, ol, dl) {
 /* 見出しは下罫線ではなく、余白と大きさで区切る。 */
 html.__cpa-wiki-modern #mw-content-text .mw-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 2.4em 0 .7em; padding: 0; border: 0; }
 html.__cpa-wiki-modern #mw-content-text :is(h2, h3, h4) { margin: 0; padding: 0; border: 0; font-weight: 700; letter-spacing: -.01em; }
+/* Vector の見出し枠の拡大と重ねず、大きさは見出し要素だけで決める。 */
+html.__cpa-wiki-modern #mw-content-text .mw-heading { font-size: 1em; }
 html.__cpa-wiki-modern #mw-content-text h2 { font-size: 1.62em; line-height: 1.32; }
 html.__cpa-wiki-modern #mw-content-text h3 { font-size: 1.24em; line-height: 1.4; }
 html.__cpa-wiki-modern #mw-content-text h4 { font-size: 1.06em; line-height: 1.45; }
@@ -886,7 +961,11 @@ html.__cpa-wiki-modern .__cpa-wiki-facts > summary::after {
 }
 html.__cpa-wiki-modern .__cpa-wiki-facts[open] > summary::after { transform: rotate(225deg); }
 html.__cpa-wiki-modern .__cpa-wiki-facts > summary:hover { background: var(--cpa-wiki-tint); }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts > table.infobox {
+/* カードは overflow: clip なので、フォーカス枠は内側へ描く。 */
+html.__cpa-wiki-modern .__cpa-wiki-shell .__cpa-wiki-facts > summary:focus-visible { outline-offset: -3px; border-radius: 14px; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-long:not(.__cpa-wiki-facts-expanded) > .__cpa-wiki-facts-body { max-height: 520px; overflow: hidden; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts > .__cpa-wiki-facts-more { margin: 8px 14px 12px; margin-inline: auto; width: fit-content; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts > .__cpa-wiki-facts-body > table.infobox {
   float: none !important;
   box-sizing: border-box;
   width: 100% !important;
@@ -900,35 +979,37 @@ html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts > table.infobox {
   font-size: 1em;
   line-height: 1.55;
 }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts > table.infobox > caption { padding: 14px 16px 6px; font-size: 1.12em; font-weight: 700; text-align: start; }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts > table.infobox > tbody > tr > :is(th, td) { padding: 7px 14px; border-color: var(--cpa-wiki-line); overflow-wrap: anywhere; }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts > table.infobox img { max-width: 100%; height: auto; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts > .__cpa-wiki-facts-body > table.infobox > caption { padding: 14px 16px 6px; font-size: 1.12em; font-weight: 700; text-align: start; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts > .__cpa-wiki-facts-body > table.infobox > tbody > tr > :is(th, td) { padding: 7px 14px; border-color: var(--cpa-wiki-line); overflow-wrap: anywhere; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts > .__cpa-wiki-facts-body > table.infobox img { max-width: 100%; height: auto; }
 /* 区分見出し（背景色の付いた行）は、テーマのアクセント色の淡い面にそろえる。画像・グラフの色は触らない。 */
-html.__cpa-wiki-modern:not([data-cpa-wiki-theme="original"]) #mw-content-text .__cpa-wiki-facts > table.infobox > tbody > tr > :is(th, td):only-child[style*="background"] {
+html.__cpa-wiki-modern:not([data-cpa-wiki-theme="original"]) #mw-content-text .__cpa-wiki-facts > .__cpa-wiki-facts-body > table.infobox > tbody > tr > :is(th, td):only-child[style*="background"] {
   background-color: var(--cpa-wiki-tint) !important;
   color: var(--cpa-wiki-ink) !important;
 }
-html.__cpa-wiki-modern[data-cpa-wiki-article-style="text"] #mw-content-text .__cpa-wiki-facts { display: none !important; }
+html.__cpa-wiki-modern[data-cpa-wiki-article-style="text"] #mw-content-text :is(.__cpa-wiki-facts:not(.__cpa-wiki-shown), .__cpa-wiki-lead) { display: none !important; }
 /* 通常の項目／値の表は、行ごとに「ラベル｜値」の2列にして余白を抑える。 */
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox { display: block; }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox > caption { display: block; }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox > tbody { display: block; padding: 4px 16px 12px; }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox > tbody > tr {
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox { display: block; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox > caption { display: block; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox > tbody { display: block; padding: 4px 16px 12px; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox > tbody > tr {
   display: grid;
-  grid-template-columns: minmax(70px, 34%) minmax(0, 1fr);
+  grid-template-columns: minmax(7em, 38%) minmax(0, 1fr);
   gap: 12px;
   padding: 8px 0;
   border-bottom: 1px solid var(--cpa-wiki-line);
 }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox > tbody > tr:last-child { border-bottom: 0; }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox > tbody > tr > :is(th, td) {
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox > tbody > tr:last-child { border-bottom: 0; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox > tbody > tr > :is(th, td) {
   display: block; min-width: 0; width: auto !important; padding: 0; border: 0; white-space: normal !important; overflow-wrap: anywhere;
 }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox > tbody > tr > th { background: none !important; color: var(--cpa-wiki-muted) !important; font-weight: 600; text-align: start; }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox > tbody > tr > :only-child { grid-column: 1 / -1; text-align: start !important; }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox > tbody > tr:has(> td > hr) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox > tbody > tr > td > :is(p, ul, ol, dl) { margin-block: 0 6px; }
-html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox hr { margin-block: 6px; }
+/* ラベルは語の途中で折らない（入りきらない長い語だけ折る）。 */
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox > tbody > tr > th { overflow-wrap: break-word; word-break: normal; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox > tbody > tr > th { background: none !important; color: var(--cpa-wiki-muted) !important; font-weight: 600; text-align: start; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox > tbody > tr > :only-child { grid-column: 1 / -1; text-align: start !important; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox > tbody > tr:has(> td > hr) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox > tbody > tr > td > :is(p, ul, ol, dl) { margin-block: 0 6px; }
+html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox hr { margin-block: 6px; }
 
 /* 広い画面（右列がある幅）: 基本情報カードを導入部の位置のまま右列へ張り出す。
    本文列は基本情報の分だけ狭めない。カードは右列の幅（288px）で、右端は上部バー・操作行の右端と揃う。
@@ -1018,8 +1099,8 @@ html.__cpa-wiki-modern .__cpa-wiki-shell :is(summary, button, input, a):focus-vi
   html.__cpa-wiki-modern #bodyContent { margin-top: 24px; }
   /* 基本情報は閉じたカードとして本文の流れに入れる（開くと全幅）。 */
   html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts { float: none; clear: both; width: auto; margin: 4px 0 24px; }
-  html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox > tbody { columns: 2 260px; column-gap: 28px; }
-  html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox > tbody > tr { break-inside: avoid; }
+  html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox > tbody { columns: 2 260px; column-gap: 28px; }
+  html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox > tbody > tr { break-inside: avoid; }
 }
 /* Vector は 640px 未満で閲覧・編集・履歴を「ツール」メニューへ移す。空になった枠は出さない。 */
 @media (max-width: 639.98px) {
@@ -1040,10 +1121,10 @@ html.__cpa-wiki-modern .__cpa-wiki-shell :is(summary, button, input, a):focus-vi
   /* 言語ボタンを左端へ置くので、一覧もボタンの始端から開き、画面外へはみ出さないようにする。 */
   html.__cpa-wiki-modern #p-lang-btn .vector-dropdown-content { inset-inline-start: 0; inset-inline-end: auto; }
   html.__cpa-wiki-modern #content > .vector-page-toolbar { margin-top: 16px; }
-  html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox > tbody { columns: auto; padding-inline: 14px; }
+  html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox > tbody { columns: auto; padding-inline: 14px; }
   html.__cpa-wiki-modern #mw-content-text :is(table, .clade-gallery, .navbox, .gallery):not(table table) { display: block; max-width: 100% !important; overflow-x: auto; }
-  html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts > table.infobox { display: table; }
-  html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > table.infobox { display: block; }
+  html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts > .__cpa-wiki-facts-body > table.infobox { display: table; }
+  html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts-compact > .__cpa-wiki-facts-body > table.infobox { display: block; }
 }
 @media (prefers-reduced-motion: reduce) {
   html.__cpa-wiki-modern { scroll-behavior: auto !important; }
@@ -1054,31 +1135,44 @@ html.__cpa-wiki-modern .__cpa-wiki-shell :is(summary, button, input, a):focus-vi
   html.__cpa-wiki-modern .__cpa-wiki-reading-grid,
   html.__cpa-wiki-modern #content { display: block; max-width: none !important; padding: 0 !important; }
   html.__cpa-wiki-modern .__cpa-wiki-shell { min-height: 0; }
+  /* 印刷では切り抜いた基本情報を全部出す。 */
+  html.__cpa-wiki-modern .__cpa-wiki-facts > .__cpa-wiki-facts-body { max-height: none !important; overflow: visible !important; }
   html.__cpa-wiki-modern .__cpa-wiki-footer #footer { padding-inline: 0; }
-  /* 張り出し用の負のマージンも含め、印刷では本文の流れへ戻す。 */
-  html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts { position: static !important; float: none !important; width: auto !important; margin-inline: 0 !important; break-inside: avoid; }
+  /* 張り出し用の負のマージンも含め、印刷では本文の流れへ戻す。長い基本情報は改ページで分ける（避けると前のページがほぼ白紙になる）。 */
+  html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts { position: static !important; float: none !important; width: auto !important; margin-inline: 0 !important; }
 }
 
 /* 旧テーマは、保存済み設定とバックアップを表示するために残す。 */
-html.__cpa-wiki-active[data-cpa-wiki-theme="algae"] { --cpa-wiki-panel: #f0f7f2; --cpa-wiki-ink: #141e18; --cpa-wiki-link: #36798d; --cpa-wiki-border: #d4e8dc; --cpa-wiki-soft: #e4f0e8; color-scheme: light; }
-html.__cpa-wiki-active[data-cpa-wiki-theme="calmness"] { --cpa-wiki-panel: #f0f3f8; --cpa-wiki-ink: #171b21; --cpa-wiki-link: #1763c4; --cpa-wiki-border: #dce3f0; --cpa-wiki-soft: #e2e8f2; color-scheme: light; }
-html.__cpa-wiki-active[data-cpa-wiki-theme="deep-ocean"] { --cpa-wiki-panel: #1d273a; --cpa-wiki-ink: #edf6f8; --cpa-wiki-link: #4ebfde; --cpa-wiki-border: #324050; --cpa-wiki-soft: #2d364e; color-scheme: dark; }
-html.__cpa-wiki-active[data-cpa-wiki-theme="desert"] { --cpa-wiki-panel: #f4eeeb; --cpa-wiki-ink: #2d2b27; --cpa-wiki-link: #496ea5; --cpa-wiki-border: #d8cfc7; --cpa-wiki-soft: #eae1d5; color-scheme: light; }
-html.__cpa-wiki-active[data-cpa-wiki-theme="fairy-dust"] { --cpa-wiki-panel: #faedf3; --cpa-wiki-ink: #1e1420; --cpa-wiki-link: #8f54b2; --cpa-wiki-border: #edcee0; --cpa-wiki-soft: #f5e0ed; color-scheme: light; }
-html.__cpa-wiki-active[data-cpa-wiki-theme="grey"] { --cpa-wiki-panel: #1a1a1a; --cpa-wiki-ink: #e8e8e8; --cpa-wiki-link: #8498ff; --cpa-wiki-border: #4a4a4a; --cpa-wiki-soft: #363636; color-scheme: dark; }
-html.__cpa-wiki-active[data-cpa-wiki-theme="nature"] { --cpa-wiki-panel: #2f2924; --cpa-wiki-ink: #f8f7f3; --cpa-wiki-link: #5994ff; --cpa-wiki-border: #554d42; --cpa-wiki-soft: #494039; color-scheme: dark; }
+/* 各行の muted / faint は、地色・soft・カード・淡いリンク面のすべてで 4.5:1 以上になる実色。 */
+html.__cpa-wiki-active[data-cpa-wiki-theme="algae"] { --cpa-wiki-panel: #f0f7f2; --cpa-wiki-ink: #141e18; --cpa-wiki-link: #306a7c; --cpa-wiki-border: #d4e8dc; --cpa-wiki-soft: #e4f0e8; --cpa-wiki-muted: #525b55; --cpa-wiki-faint: #5f6862; color-scheme: light; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="calmness"] { --cpa-wiki-panel: #f0f3f8; --cpa-wiki-ink: #171b21; --cpa-wiki-link: #1761c0; --cpa-wiki-border: #dce3f0; --cpa-wiki-soft: #e2e8f2; --cpa-wiki-muted: #54575d; --cpa-wiki-faint: #5c6066; color-scheme: light; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="deep-ocean"] { --cpa-wiki-panel: #1d273a; --cpa-wiki-ink: #edf6f8; --cpa-wiki-link: #4ebfde; --cpa-wiki-border: #324050; --cpa-wiki-soft: #2d364e; --cpa-wiki-muted: #b3bcc3; --cpa-wiki-faint: #9aa3ac; color-scheme: dark; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="desert"] { --cpa-wiki-panel: #f4eeeb; --cpa-wiki-ink: #2d2b27; --cpa-wiki-link: #406191; --cpa-wiki-border: #d8cfc7; --cpa-wiki-soft: #eae1d5; --cpa-wiki-muted: #5d5a56; --cpa-wiki-faint: #65625e; color-scheme: light; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="fairy-dust"] { --cpa-wiki-panel: #faedf3; --cpa-wiki-ink: #1e1420; --cpa-wiki-link: #7e4a9d; --cpa-wiki-border: #edcee0; --cpa-wiki-soft: #f5e0ed; --cpa-wiki-muted: #5c515b; --cpa-wiki-faint: #695e68; color-scheme: light; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="grey"] { --cpa-wiki-panel: #1a1a1a; --cpa-wiki-ink: #e8e8e8; --cpa-wiki-link: #869aff; --cpa-wiki-border: #4a4a4a; --cpa-wiki-soft: #363636; --cpa-wiki-muted: #aeaeae; --cpa-wiki-faint: #a2a2a2; color-scheme: dark; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="nature"] { --cpa-wiki-panel: #2f2924; --cpa-wiki-ink: #f8f7f3; --cpa-wiki-link: #84b0ff; --cpa-wiki-border: #554d42; --cpa-wiki-soft: #494039; --cpa-wiki-muted: #c0bdb9; --cpa-wiki-faint: #b4b1ad; color-scheme: dark; }
 
 /* エディターテーマの背景・文字・アクセントを記事の配色へ割り当てる。 */
-html.__cpa-wiki-active[data-cpa-wiki-theme="one-dark"] { --cpa-wiki-panel: #282c34; --cpa-wiki-ink: #abb2bf; --cpa-wiki-link: #61afef; --cpa-wiki-border: #4b5362; --cpa-wiki-soft: #323843; color-scheme: dark; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="one-dark"] { --cpa-wiki-panel: #282c34; --cpa-wiki-ink: #abb2bf; --cpa-wiki-link: #61afef; --cpa-wiki-border: #4b5362; --cpa-wiki-soft: #323843; --cpa-wiki-muted: #a8afbc; --cpa-wiki-faint: #9ea5b1; color-scheme: dark; }
 html.__cpa-wiki-active[data-cpa-wiki-theme="auto"],
-html.__cpa-wiki-active[data-cpa-wiki-theme="one-light"] { --cpa-wiki-panel: #fafafa; --cpa-wiki-ink: #383a42; --cpa-wiki-link: #3e66bf; --cpa-wiki-border: #d4d5da; --cpa-wiki-soft: #ececf0; color-scheme: light; }
-html.__cpa-wiki-active[data-cpa-wiki-theme="dracula"] { --cpa-wiki-panel: #282a36; --cpa-wiki-ink: #f8f8f2; --cpa-wiki-link: #8be9fd; --cpa-wiki-border: #6272a4; --cpa-wiki-soft: #44475a; color-scheme: dark; }
-html.__cpa-wiki-active[data-cpa-wiki-theme="nord"] { --cpa-wiki-panel: #2e3440; --cpa-wiki-ink: #d8dee9; --cpa-wiki-link: #88c0d0; --cpa-wiki-border: #4c566a; --cpa-wiki-soft: #3b4252; color-scheme: dark; }
-html.__cpa-wiki-active[data-cpa-wiki-theme="monokai"] { --cpa-wiki-panel: #272822; --cpa-wiki-ink: #f8f8f2; --cpa-wiki-link: #66d9ef; --cpa-wiki-border: #75715e; --cpa-wiki-soft: #414339; color-scheme: dark; }
-html.__cpa-wiki-active[data-cpa-wiki-theme="solarized-dark"] { --cpa-wiki-panel: #002b36; --cpa-wiki-ink: #93a1a1; --cpa-wiki-link: #30ada4; --cpa-wiki-border: #586e75; --cpa-wiki-soft: #073642; color-scheme: dark; }
-html.__cpa-wiki-active[data-cpa-wiki-theme="solarized-light"] { --cpa-wiki-panel: #fdf6e3; --cpa-wiki-ink: #586e75; --cpa-wiki-link: #006da3; --cpa-wiki-border: #93a1a1; --cpa-wiki-soft: #eee8d5; color-scheme: light; }
-html.__cpa-wiki-active[data-cpa-wiki-theme="github-dark"] { --cpa-wiki-panel: #0d1117; --cpa-wiki-ink: #e6edf3; --cpa-wiki-link: #58a6ff; --cpa-wiki-border: #30363d; --cpa-wiki-soft: #161b22; color-scheme: dark; }
-html.__cpa-wiki-active[data-cpa-wiki-theme="github-light"] { --cpa-wiki-panel: #fff; --cpa-wiki-ink: #1f2328; --cpa-wiki-link: #0969da; --cpa-wiki-border: #d1d9e0; --cpa-wiki-soft: #f6f8fa; color-scheme: light; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="one-light"] { --cpa-wiki-panel: #fafafa; --cpa-wiki-ink: #383a42; --cpa-wiki-link: #3d64bb; --cpa-wiki-border: #d4d5da; --cpa-wiki-soft: #ececf0; --cpa-wiki-muted: #5b5d63; --cpa-wiki-faint: #63646a; color-scheme: light; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="dracula"] { --cpa-wiki-panel: #282a36; --cpa-wiki-ink: #f8f8f2; --cpa-wiki-link: #8be9fd; --cpa-wiki-border: #6272a4; --cpa-wiki-soft: #44475a; --cpa-wiki-muted: #c6c7c5; --cpa-wiki-faint: #bababa; color-scheme: dark; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="nord"] { --cpa-wiki-panel: #2e3440; --cpa-wiki-ink: #d8dee9; --cpa-wiki-link: #88c0d0; --cpa-wiki-border: #4c566a; --cpa-wiki-soft: #3b4252; --cpa-wiki-muted: #b6bcc7; --cpa-wiki-faint: #acb2bd; color-scheme: dark; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="monokai"] { --cpa-wiki-panel: #272822; --cpa-wiki-ink: #f8f8f2; --cpa-wiki-link: #66d9ef; --cpa-wiki-border: #75715e; --cpa-wiki-soft: #414339; --cpa-wiki-muted: #bdbeb8; --cpa-wiki-faint: #b1b1ab; color-scheme: dark; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="solarized-dark"] { --cpa-wiki-panel: #002b36; --cpa-wiki-ink: #93a1a1; --cpa-wiki-link: #34afa6; --cpa-wiki-border: #586e75; --cpa-wiki-soft: #073642; --cpa-wiki-muted: #9eaaaa; --cpa-wiki-faint: #93a1a1; color-scheme: dark; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="solarized-light"] { --cpa-wiki-panel: #fdf6e3; --cpa-wiki-ink: #52676f; --cpa-wiki-link: #006ba0; --cpa-wiki-border: #93a1a1; --cpa-wiki-soft: #eee8d5; --cpa-wiki-muted: #4b5f66; --cpa-wiki-faint: #52676f; color-scheme: light; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="github-dark"] { --cpa-wiki-panel: #0d1117; --cpa-wiki-ink: #e6edf3; --cpa-wiki-link: #58a6ff; --cpa-wiki-border: #30363d; --cpa-wiki-soft: #161b22; --cpa-wiki-muted: #a9afb5; --cpa-wiki-faint: #878c92; color-scheme: dark; }
+html.__cpa-wiki-active[data-cpa-wiki-theme="github-light"] { --cpa-wiki-panel: #fff; --cpa-wiki-ink: #1f2328; --cpa-wiki-link: #0965d1; --cpa-wiki-border: #d1d9e0; --cpa-wiki-soft: #f6f8fa; --cpa-wiki-muted: #5e6164; --cpa-wiki-faint: #67696d; color-scheme: light; }
 @media (prefers-color-scheme: dark) {
-  html.__cpa-wiki-active[data-cpa-wiki-theme="auto"] { --cpa-wiki-panel: #282c34; --cpa-wiki-ink: #abb2bf; --cpa-wiki-link: #61afef; --cpa-wiki-border: #4b5362; --cpa-wiki-soft: #323843; color-scheme: dark; }
+  html.__cpa-wiki-active[data-cpa-wiki-theme="auto"] { --cpa-wiki-panel: #282c34; --cpa-wiki-ink: #abb2bf; --cpa-wiki-link: #61afef; --cpa-wiki-border: #4b5362; --cpa-wiki-soft: #323843; --cpa-wiki-muted: #a8afbc; --cpa-wiki-faint: #9ea5b1; --cpa-wiki-redlink: #ffa197; color-scheme: dark; }
+}
+
+/* 紙へはどのテーマでも白地に黒字で出す（背景を印刷しない設定でも読める）。全テーマより後ろに置く。 */
+@media print {
+  html.__cpa-wiki-active[data-cpa-wiki-theme][data-cpa-wiki-theme] { --cpa-wiki-panel: #fff; --cpa-wiki-ink: #202122; --cpa-wiki-link: #0645ad; --cpa-wiki-border: #a2a9b1; --cpa-wiki-soft: #f8f9fa; --cpa-wiki-muted: #54595d; --cpa-wiki-faint: #636668; --cpa-wiki-redlink: #a3211a; color-scheme: light; }
+  /* 画面の表内横スクロールは紙では切れるので、表は折り返して全部出す。 */
+  html.__cpa-wiki-modern #mw-content-text table.wikitable:not(table table) { display: table; width: auto; max-width: 100%; overflow: visible; font-size: 9pt; }
+  html.__cpa-wiki-modern #mw-content-text table.wikitable:not(table table) > * > tr > :is(th, td) { padding: 2px 3px; }
+  /* 基本情報の開閉ボタンは紙に出さない。 */
+  html.__cpa-wiki-modern #mw-content-text .__cpa-wiki-facts > summary { display: none; }
 }

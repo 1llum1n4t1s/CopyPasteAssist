@@ -1623,8 +1623,18 @@
     "message": "Menú de Wikipedia"
   },
   "wikipediaDisplaySettings": {
-    "message": "Ajustes de visualización"
+    "message": "Apariencia"
   },
+  "wikipediaShowAll": { "message": "Mostrar todo" },
+  "wikipediaShowLess": { "message": "Mostrar menos" },
+  "wikipediaShowOmitted": { "message": "Mostrar la tabla o imagen oculta" },
+  "wikipediaHideOmitted": { "message": "Volver a ocultar" },
+  "wikipediaUsingVuora": { "message": "Se está usando el ajuste de Vuora." },
+  "wikipediaFilePage": { "message": "Abrir la página del archivo" },
+  "wikipedia_contentWidth_off": { "message": "Ahora no tiene efecto. Active «Diseño de artículo moderno» o «Mantener el artículo dentro del ancho definido»." },
+  "wikipedia_contentWidth_fixed": { "message": "El artículo se mantiene dentro de este ancho." },
+  "wikipedia_reset": { "message": "Restablecer apariencia" },
+  "wikipedia_group_features": { "message": "Funciones" },
   "wikipediaArticleInfo": {
     "message": "Información del artículo"
   },
@@ -1713,7 +1723,7 @@
     "message": "Diseño"
   },
   "wikipedia_group_display": {
-    "message": "Visualización"
+    "message": "Tablas e imágenes"
   },
   "wikipedia_small": {
     "message": "P"

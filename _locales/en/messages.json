@@ -697,7 +697,17 @@
     "message": "Reference preview"
   },
   "wikipediaSiteMenu": { "message": "Wikipedia menu" },
-  "wikipediaDisplaySettings": { "message": "Display settings" },
+  "wikipediaDisplaySettings": { "message": "Appearance" },
+  "wikipediaShowAll": { "message": "Show all" },
+  "wikipediaShowLess": { "message": "Show less" },
+  "wikipediaShowOmitted": { "message": "Show hidden table or image" },
+  "wikipediaHideOmitted": { "message": "Hide it again" },
+  "wikipediaUsingVuora": { "message": "Vuora’s setting is in use." },
+  "wikipediaFilePage": { "message": "Open file page" },
+  "wikipedia_contentWidth_off": { "message": "No effect right now. Turn on “Modern article layout” or “Keep article within set width”." },
+  "wikipedia_contentWidth_fixed": { "message": "The article is kept within this width." },
+  "wikipedia_reset": { "message": "Reset appearance" },
+  "wikipedia_group_features": { "message": "Features" },
   "wikipediaArticleInfo": { "message": "Article information" },
   "feat_wikipedia_readableLayout_label": {
     "message": "Modern article layout"
@@ -712,7 +722,7 @@
     "message": "Keep article within set width"
   },
   "feat_wikipedia_narrowContent_desc": {
-    "message": "Keep the article within “Article width” below, without expanding into the space freed by hiding the Appearance panel. Change the width using “Article width”."
+    "message": "Keep the article within “Article width” above, without expanding into the space freed by hiding the Appearance panel. Change the width using “Article width”."
   },
   "feat_wikipedia_readableLayout_desc": {
     "message": "Rebuild the page around search, contents, the article and its information. Turn off to restore the original layout."
@@ -784,7 +794,7 @@
     "message": "Layout"
   },
   "wikipedia_group_display": {
-    "message": "Display"
+    "message": "Tables and images"
   },
   "wikipedia_small": {
     "message": "S"

@@ -1623,8 +1623,18 @@
     "message": "Wikipedia-Menü"
   },
   "wikipediaDisplaySettings": {
-    "message": "Anzeigeeinstellungen"
+    "message": "Darstellung"
   },
+  "wikipediaShowAll": { "message": "Alles anzeigen" },
+  "wikipediaShowLess": { "message": "Weniger anzeigen" },
+  "wikipediaShowOmitted": { "message": "Ausgeblendete Tabelle oder Abbildung anzeigen" },
+  "wikipediaHideOmitted": { "message": "Wieder ausblenden" },
+  "wikipediaUsingVuora": { "message": "Die Einstellung von Vuora wird verwendet." },
+  "wikipediaFilePage": { "message": "Dateiseite öffnen" },
+  "wikipedia_contentWidth_off": { "message": "Zurzeit ohne Wirkung. Aktivieren Sie „Modernes Artikellayout“ oder „Artikel innerhalb der Breite halten“." },
+  "wikipedia_contentWidth_fixed": { "message": "Der Artikel bleibt innerhalb dieser Breite." },
+  "wikipedia_reset": { "message": "Darstellung zurücksetzen" },
+  "wikipedia_group_features": { "message": "Funktionen" },
   "wikipediaArticleInfo": {
     "message": "Artikelinformationen"
   },
@@ -1641,7 +1651,7 @@
     "message": "Artikel innerhalb der Breite halten"
   },
   "feat_wikipedia_narrowContent_desc": {
-    "message": "Den Artikel innerhalb der unten eingestellten „Artikelbreite“ halten, ohne in den durch das Ausblenden des Panels „Darstellung“ frei gewordenen Platz zu wachsen. Die Breite wird über „Artikelbreite“ geändert."
+    "message": "Den Artikel innerhalb der oben eingestellten „Artikelbreite“ halten, ohne in den durch das Ausblenden des Panels „Darstellung“ frei gewordenen Platz zu wachsen. Die Breite wird über „Artikelbreite“ geändert."
   },
   "feat_wikipedia_readableLayout_desc": {
     "message": "Die Seite um Suche, Inhaltsverzeichnis, Artikel und Artikelinformationen neu aufbauen. Ausschalten stellt das ursprüngliche Layout wieder her."
@@ -1713,7 +1723,7 @@
     "message": "Layout"
   },
   "wikipedia_group_display": {
-    "message": "Anzeige"
+    "message": "Tabellen und Bilder"
   },
   "wikipedia_small": {
     "message": "S"

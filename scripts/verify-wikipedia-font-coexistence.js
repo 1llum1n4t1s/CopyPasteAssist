@@ -34,13 +34,14 @@ test("Wikipedia のフォントを Vuora が優先し、OFF で ReplaceFontSelec
   async function findExtension(name) {
     const target = await browser.waitForTarget(async candidate => {
       if (candidate.type() !== "service_worker" || !candidate.url().startsWith("chrome-extension://")) return false;
-      try { return await (await candidate.worker()).evaluate(expected => chrome.runtime.getManifest().name === expected, name); }
+      // 相手の manifest は名前を __MSG_*__ で持つことがあるので、Vuora 以外という形でも指定できるようにする。
+      try { return await (await candidate.worker()).evaluate(expected => expected.startsWith("!") ? chrome.runtime.getManifest().name !== expected.slice(1) : chrome.runtime.getManifest().name === expected, name); }
       catch { return false; }
     });
     return { origin: target.url().split("/").slice(0, 3).join("/"), worker: await target.worker() };
   }
   const vuora = await findExtension("Vuora");
-  const rfs = await findExtension(JSON.parse(fs.readFileSync(path.join(replacementRoot, "manifest.json"), "utf8")).name);
+  const rfs = await findExtension("!Vuora");
   assert.notEqual(vuora.origin, rfs.origin);
   await rfs.worker.evaluate(() => chrome.storage.local.set({ fontSettings: { enabled: true, bodyFont: "noto-sans-jp", monoFont: "udev-gothic-jpdoc", bodyFontWeight: "400" } }));
   // バックグラウンドの設定処理が登録を終えた状態で文書を開く。

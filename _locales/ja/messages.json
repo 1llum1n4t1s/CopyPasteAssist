@@ -696,7 +696,17 @@
     "message": "脚注プレビュー"
   },
   "wikipediaSiteMenu": { "message": "Wikipedia のメニュー" },
-  "wikipediaDisplaySettings": { "message": "表示設定" },
+  "wikipediaDisplaySettings": { "message": "表示" },
+  "wikipediaShowAll": { "message": "すべて表示" },
+  "wikipediaShowLess": { "message": "一部だけ表示" },
+  "wikipediaShowOmitted": { "message": "省いた図表を表示" },
+  "wikipediaHideOmitted": { "message": "図表をもう一度省く" },
+  "wikipediaUsingVuora": { "message": "Vuora の設定を使用中です。" },
+  "wikipediaFilePage": { "message": "ファイルページを開く" },
+  "wikipedia_contentWidth_off": { "message": "いまは効きません。「新しい記事レイアウト」か「本文を指定幅に収める」を ON にしてください。" },
+  "wikipedia_contentWidth_fixed": { "message": "本文はこの幅に収まります。" },
+  "wikipedia_reset": { "message": "外観を既定に戻す" },
+  "wikipedia_group_features": { "message": "機能" },
   "wikipediaArticleInfo": { "message": "基本情報" },
   "feat_wikipedia_readableLayout_label": {
     "message": "新しい記事レイアウト"
@@ -711,7 +721,7 @@
     "message": "本文を指定幅に収める"
   },
   "feat_wikipedia_narrowContent_desc": {
-    "message": "「表示」パネルを隠しても本文を余分に広げず、下の「記事の幅」に収めます。幅の値は「記事の幅」で調整します。"
+    "message": "「表示」パネルを隠しても本文を余分に広げず、上の「記事の幅」に収めます。幅の値は「記事の幅」で調整します。"
   },
   "feat_wikipedia_readableLayout_desc": {
     "message": "記事を検索ヘッダー・目次・本文・基本情報へ組み直します。OFF にすると元の配置へ戻ります。"
@@ -783,7 +793,7 @@
     "message": "レイアウト"
   },
   "wikipedia_group_display": {
-    "message": "表示"
+    "message": "表・画像の表示"
   },
   "wikipedia_small": {
     "message": "S"

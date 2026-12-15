@@ -1623,8 +1623,18 @@
     "message": "Wikipedia 메뉴"
   },
   "wikipediaDisplaySettings": {
-    "message": "표시 설정"
+    "message": "외형"
   },
+  "wikipediaShowAll": { "message": "모두 표시" },
+  "wikipediaShowLess": { "message": "간략히 표시" },
+  "wikipediaShowOmitted": { "message": "생략한 표나 이미지 표시" },
+  "wikipediaHideOmitted": { "message": "다시 생략" },
+  "wikipediaUsingVuora": { "message": "Vuora 설정을 사용 중입니다." },
+  "wikipediaFilePage": { "message": "파일 문서 열기" },
+  "wikipedia_contentWidth_off": { "message": "지금은 적용되지 않습니다. \"최신 문서 레이아웃\" 또는 \"문서를 설정한 너비 안에 유지\"를 켜세요." },
+  "wikipedia_contentWidth_fixed": { "message": "문서가 이 너비 안에 유지됩니다." },
+  "wikipedia_reset": { "message": "외형 기본값 복원" },
+  "wikipedia_group_features": { "message": "기능" },
   "wikipediaArticleInfo": {
     "message": "문서 정보"
   },
@@ -1641,7 +1651,7 @@
     "message": "문서를 설정한 너비 안에 유지"
   },
   "feat_wikipedia_narrowContent_desc": {
-    "message": "외형 패널을 숨겨 확보된 공간으로 넓히지 않고 아래 \"문서 너비\" 안에 유지합니다. 너비는 \"문서 너비\"에서 변경하세요."
+    "message": "외형 패널을 숨겨 확보된 공간으로 넓히지 않고 위 \"문서 너비\" 안에 유지합니다. 너비는 \"문서 너비\"에서 변경하세요."
   },
   "feat_wikipedia_readableLayout_desc": {
     "message": "검색, 목차, 문서, 문서 정보를 중심으로 페이지를 재구성합니다. 끄면 원래 레이아웃으로 돌아갑니다."
@@ -1713,7 +1723,7 @@
     "message": "레이아웃"
   },
   "wikipedia_group_display": {
-    "message": "표시"
+    "message": "표와 이미지"
   },
   "wikipedia_small": {
     "message": "소"

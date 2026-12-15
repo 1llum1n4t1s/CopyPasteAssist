@@ -1623,8 +1623,18 @@
     "message": "Menu da Wikipedia"
   },
   "wikipediaDisplaySettings": {
-    "message": "Configurações de exibição"
+    "message": "Aparência"
   },
+  "wikipediaShowAll": { "message": "Mostrar tudo" },
+  "wikipediaShowLess": { "message": "Mostrar menos" },
+  "wikipediaShowOmitted": { "message": "Mostrar a tabela ou imagem oculta" },
+  "wikipediaHideOmitted": { "message": "Ocultar novamente" },
+  "wikipediaUsingVuora": { "message": "A configuração do Vuora está em uso." },
+  "wikipediaFilePage": { "message": "Abrir a página do arquivo" },
+  "wikipedia_contentWidth_off": { "message": "Sem efeito no momento. Ative \"Layout moderno de artigo\" ou \"Manter o artigo na largura definida\"." },
+  "wikipedia_contentWidth_fixed": { "message": "O artigo fica dentro desta largura." },
+  "wikipedia_reset": { "message": "Redefinir aparência" },
+  "wikipedia_group_features": { "message": "Recursos" },
   "wikipediaArticleInfo": {
     "message": "Informações do artigo"
   },
@@ -1641,7 +1651,7 @@
     "message": "Manter o artigo na largura definida"
   },
   "feat_wikipedia_narrowContent_desc": {
-    "message": "Mantém o artigo dentro da \"Largura do artigo\" abaixo, sem se expandir para o espaço liberado ao ocultar o painel Aparência. Altere a largura em \"Largura do artigo\"."
+    "message": "Mantém o artigo dentro da \"Largura do artigo\" acima, sem se expandir para o espaço liberado ao ocultar o painel Aparência. Altere a largura em \"Largura do artigo\"."
   },
   "feat_wikipedia_readableLayout_desc": {
     "message": "Reorganiza a página em torno da busca, do índice, do artigo e de suas informações. Desligue para restaurar o layout original."
@@ -1713,7 +1723,7 @@
     "message": "Layout"
   },
   "wikipedia_group_display": {
-    "message": "Exibição"
+    "message": "Tabelas e imagens"
   },
   "wikipedia_small": {
     "message": "P"

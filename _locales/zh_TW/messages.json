@@ -1623,8 +1623,18 @@
     "message": "Wikipedia 選單"
   },
   "wikipediaDisplaySettings": {
-    "message": "顯示設定"
+    "message": "外觀"
   },
+  "wikipediaShowAll": { "message": "全部顯示" },
+  "wikipediaShowLess": { "message": "收合" },
+  "wikipediaShowOmitted": { "message": "顯示已省略的表格或圖片" },
+  "wikipediaHideOmitted": { "message": "重新省略" },
+  "wikipediaUsingVuora": { "message": "正在使用 Vuora 的設定。" },
+  "wikipediaFilePage": { "message": "開啟檔案頁面" },
+  "wikipedia_contentWidth_off": { "message": "目前不起作用。請開啟「現代化條目版面」或「將條目限制在設定寬度內」。" },
+  "wikipedia_contentWidth_fixed": { "message": "條目限制在此寬度內。" },
+  "wikipedia_reset": { "message": "還原預設外觀" },
+  "wikipedia_group_features": { "message": "功能" },
   "wikipediaArticleInfo": {
     "message": "條目資訊"
   },
@@ -1641,7 +1651,7 @@
     "message": "將條目限制在設定寬度內"
   },
   "feat_wikipedia_narrowContent_desc": {
-    "message": "將條目限制在下方「條目寬度」之內，不會擴展到隱藏「外觀」面板所空出的空間。請使用「條目寬度」變更寬度。"
+    "message": "將條目限制在上方「條目寬度」之內，不會擴展到隱藏「外觀」面板所空出的空間。請使用「條目寬度」變更寬度。"
   },
   "feat_wikipedia_readableLayout_desc": {
     "message": "圍繞搜尋、目錄、條目及其資訊重新編排頁面。關閉後會還原原本的版面。"
@@ -1713,7 +1723,7 @@
     "message": "版面"
   },
   "wikipedia_group_display": {
-    "message": "顯示"
+    "message": "表格與圖片"
   },
   "wikipedia_small": {
     "message": "小"

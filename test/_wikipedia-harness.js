@@ -50,6 +50,7 @@ class WikiElement extends FakeElement {
   get offsetHeight() { return this.rect.height; }
   get parentNode() { return this.parentElement; }
   get childNodes() { return this.children; }
+  get previousElementSibling() { return this.parentElement?.children[this.parentElement.children.indexOf(this) - 1] ?? null; }
   before(...nodes) { for (const node of nodes) this.parentElement.insertBefore(node, this); }
   after(...nodes) {
     const next = this.parentElement.children[this.parentElement.children.indexOf(this) + 1] ?? null;
@@ -64,8 +65,16 @@ class WikiElement extends FakeElement {
     if (selector.startsWith(":scope > ")) return this.children.find((child) => child.matches?.(selector.slice(9))) ?? null;
     return super.querySelector(selector);
   }
+  // 実 DOM と同じく、セレクター検索はテキストノードを返さない。
+  querySelectorAll(selector) {
+    const forgiving = /^:is\((.*)\)$/s.exec(selector)?.[1];
+    const found = super.querySelectorAll(forgiving ? "*" : selector).filter((node) => node.nodeType === 1);
+    return forgiving ? found.filter((node) => node.matches(forgiving)) : found;
+  }
   matches(selector) {
     return selector.split(",").some((part) => {
+      const contains = /^\s*\[([\w-]+)\*="([^"]+)"\]\s*$/.exec(part);
+      if (contains) return (this.getAttribute(contains[1]) ?? "").includes(contains[2]);
       const prefixed = /^\s*([\w-]*)\[id\^="([^"]+)"\]\s*$/.exec(part);
       if (prefixed) return (!prefixed[1] || this.tagName === prefixed[1].toUpperCase()) && this.id.startsWith(prefixed[2]);
       return super.matches(part);
@@ -83,9 +92,10 @@ const createWikiDocument = () => {
   documentElement.append(head, body);
   const doc = new WikiElement("document");
   Object.assign(doc, {
-    documentElement, body, head, activeElement: body,
+    documentElement, body, head, activeElement: body, styleSheets: [],
     createElement: (tag) => { const el = tag === "details" ? new WikiDetails(tag) : new WikiElement(tag); el.ownerDocument = doc; if (tag === "canvas") el.getContext = () => doc.canvasContext ?? null; return el; },
     createComment: (text) => new FakeComment(text),
+    createTextNode: (text) => new FakeText(text),
     getElementById: (id) => documentElement.querySelector(`#${id}`),
     querySelector: (selector) => documentElement.querySelector(selector),
     querySelectorAll: (selector) => documentElement.querySelectorAll(selector),
@@ -149,7 +159,7 @@ const loadWikipediaReader = ({ url = "https://ja.wikipedia.org/wiki/Test", media
     get modern() { return modern; }, get contents() { return contents; }, get reference() { return reference; }, get referenceAnchor() { return referenceAnchor; },
     get enabled() { return enabled; }, set enabled(v) { enabled = v; }, get features() { return features; }, set features(v) { features = v; },
     get appearance() { return appearance; }, set appearance(v) { appearance = v; }, get assignedIds() { return assignedIds; },
-    get contentsEntries() { return contentsEntries; }, get currentContentsLink() { return currentContentsLink; }, get listeners() { return listeners; }, set listeners(v) { listeners = v; }, get imageDialog() { return imageDialog; }, positionReference, openImage, onReferenceLeave }`;
+    get contentsEntries() { return contentsEntries; }, get currentContentsLink() { return currentContentsLink; }, get listeners() { return listeners; }, set listeners(v) { listeners = v; }, get imageDialog() { return imageDialog; }, positionReference, openImage, onReferenceLeave, onReferenceEnter, syncSurfaces, resetSurfaces, syncOmitted, syncSiteTheme, keepBackgroundImages }`;
   env.fns = loadContentScript("wikipedia-reader.js", globals, seam);
   /** 記録済みの rAF を1回分実行する。 */
   env.flushFrames = () => { for (const frame of frames.splice(0)) if (!frame.cancelled) frame.fn(); };

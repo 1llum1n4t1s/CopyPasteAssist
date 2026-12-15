@@ -1623,8 +1623,18 @@
     "message": "Menu Wikipedia"
   },
   "wikipediaDisplaySettings": {
-    "message": "Réglages d’affichage"
+    "message": "Apparence"
   },
+  "wikipediaShowAll": { "message": "Tout afficher" },
+  "wikipediaShowLess": { "message": "Afficher moins" },
+  "wikipediaShowOmitted": { "message": "Afficher le tableau ou l’image masqués" },
+  "wikipediaHideOmitted": { "message": "Masquer de nouveau" },
+  "wikipediaUsingVuora": { "message": "Le réglage de Vuora est utilisé." },
+  "wikipediaFilePage": { "message": "Ouvrir la page du fichier" },
+  "wikipedia_contentWidth_off": { "message": "Sans effet pour le moment. Activez « Mise en page d’article moderne » ou « Garder l’article dans la largeur définie »." },
+  "wikipedia_contentWidth_fixed": { "message": "L’article reste dans cette largeur." },
+  "wikipedia_reset": { "message": "Réinitialiser l’apparence" },
+  "wikipedia_group_features": { "message": "Fonctions" },
   "wikipediaArticleInfo": {
     "message": "Informations sur l’article"
   },
@@ -1641,7 +1651,7 @@
     "message": "Garder l’article dans la largeur définie"
   },
   "feat_wikipedia_narrowContent_desc": {
-    "message": "Garde l’article dans la « Largeur de l’article » ci-dessous, sans l’étendre dans l’espace libéré par le masquage du panneau Apparence. Modifiez la largeur avec « Largeur de l’article »."
+    "message": "Garde l’article dans la « Largeur de l’article » ci-dessus, sans l’étendre dans l’espace libéré par le masquage du panneau Apparence. Modifiez la largeur avec « Largeur de l’article »."
   },
   "feat_wikipedia_readableLayout_desc": {
     "message": "Reconstruit la page autour de la recherche, du sommaire, de l’article et de ses informations. Désactivez pour rétablir la mise en page d’origine."
@@ -1713,7 +1723,7 @@
     "message": "Mise en page"
   },
   "wikipedia_group_display": {
-    "message": "Affichage"
+    "message": "Tableaux et images"
   },
   "wikipedia_small": {
     "message": "S"

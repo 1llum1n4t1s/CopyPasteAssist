@@ -727,7 +727,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       case PopupTabs.TIKTOK: return withPill($tiktokCleanerToggle, [...ttFeatureInputs.values()]);
       case PopupTabs.WIKIPEDIA:
         return withPill(document.getElementById("wikipediaToggle"),
-          [...document.getElementById("wikipediaFeatures").querySelectorAll('input[type="checkbox"]')]);
+          [...document.getElementById("wikipediaOptions").querySelectorAll('input[type="checkbox"]')]);
       case PopupTabs.AMAZON: {
         const toggles = [$amazonDeliveryToggle, $amazonRankingJumpToggle, $amazonMerchantInfoToggle];
         const on = countOn(toggles);
@@ -1953,8 +1953,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     for (const [key, input] of inputs) {
       input.checked = features[key];
-      input.addEventListener("change", () => apply({ wikipediaFeatures: { [key]: input.checked } }));
+      input.addEventListener("change", () => {
+        apply({ wikipediaFeatures: { [key]: input.checked } });
+        updateWidthState();
+      });
     }
+    // 「記事の幅」は、新しい記事レイアウトか「本文を指定幅に収める」が ON のときだけ効く。状態に合わせて理由を示す。
+    let widthSlider = null, widthNote = null, widthButtons = [];
+    const updateWidthState = () => {
+      if (!widthSlider) return;
+      const on = (key) => inputs.get(key)?.checked === true;
+      const inactive = !on("readableLayout") && !on("narrowContent");
+      widthSlider.disabled = inactive;
+      for (const button of widthButtons) button.disabled = inactive;
+      widthNote.textContent = i18n(inactive ? "wikipedia_contentWidth_off"
+        : on("narrowContent") ? "wikipedia_contentWidth_fixed" : "wikipedia_contentWidth_desc");
+    };
+    wikipediaAppearanceSetters.set("widthState", updateWidthState);
     const fonts = ["sans", "serif", ...WikipediaReader.FONTS.map(({ key }) => key)];
     const groups = [
       ["typography", [["theme", WikipediaReader.AVAILABLE_THEMES], ["headingFont", ["inherit", ...fonts]],
@@ -2045,12 +2060,23 @@ document.addEventListener("DOMContentLoaded", async () => {
         refresh(); controls.append(input); if (numeric) controls.append(output); row.append(controls); section.append(row);
         if (key === "contentWidth") {
           const note = document.createElement("p"); note.className = "fr-desc wikipedia-option-note";
-          note.id = "wikipedia-note-" + key; note.textContent = i18n("wikipedia_contentWidth_desc");
+          note.id = "wikipedia-note-" + key;
           input.setAttribute("aria-describedby", note.id); section.append(note);
+          // 幅と一緒に働くトグルは、幅のすぐ下に置く（保存キーは変えない）。
+          const narrow = inputs.get("narrowContent")?.closest(".feature-row");
+          if (narrow) section.append(narrow);
+          widthSlider = input; widthNote = note; widthButtons = presetButtons.map(([button]) => button);
+          updateWidthState();
         }
       }
       appearanceRoot.append(section);
     }
+    // 外観だけを既定に戻す。機能トグルとマスターは変えない。
+    document.getElementById("wikipediaReset")?.addEventListener("click", () => {
+      const defaults = WikipediaReader.DEFAULT_APPEARANCE;
+      for (const [key, value] of Object.entries(defaults)) wikipediaAppearanceSetters.get(key)?.(value);
+      apply({ wikipediaAppearance: { ...defaults } });
+    });
   }
 
 
@@ -2251,6 +2277,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     } else if (key === "wikipediaFeatures") {
       const input = document.getElementById("wikipedia-feature-" + child);
       if (input) input.checked = WikipediaReader.mergeFeatures(value)[child] === true;
+      wikipediaAppearanceSetters.get("widthState")?.();
     } else if (key === "wikipediaAppearance") {
       wikipediaAppearanceSetters.get(child)?.(WikipediaReader.normalizeAppearance(value)[child]);
     } else if (key === "searchFixerGridItems") $gridItemsSelect.value = String(SearchFixer.clampGridItems(value));

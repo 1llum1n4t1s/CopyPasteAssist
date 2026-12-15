@@ -1623,8 +1623,18 @@
     "message": "Wikipedia 菜单"
   },
   "wikipediaDisplaySettings": {
-    "message": "显示设置"
+    "message": "外观"
   },
+  "wikipediaShowAll": { "message": "全部显示" },
+  "wikipediaShowLess": { "message": "收起" },
+  "wikipediaShowOmitted": { "message": "显示已省略的表格或图片" },
+  "wikipediaHideOmitted": { "message": "重新省略" },
+  "wikipediaUsingVuora": { "message": "正在使用 Vuora 的设置。" },
+  "wikipediaFilePage": { "message": "打开文件页面" },
+  "wikipedia_contentWidth_off": { "message": "当前不起作用。请开启“现代条目布局”或“将条目限制在设定宽度内”。" },
+  "wikipedia_contentWidth_fixed": { "message": "条目限制在此宽度内。" },
+  "wikipedia_reset": { "message": "恢复默认外观" },
+  "wikipedia_group_features": { "message": "功能" },
   "wikipediaArticleInfo": {
     "message": "条目信息"
   },
@@ -1641,7 +1651,7 @@
     "message": "将条目限制在设定宽度内"
   },
   "feat_wikipedia_narrowContent_desc": {
-    "message": "将条目保持在下方“条目宽度”之内，不扩展到隐藏“外观”面板后腾出的空间。可通过“条目宽度”更改宽度。"
+    "message": "将条目保持在上方“条目宽度”之内，不扩展到隐藏“外观”面板后腾出的空间。可通过“条目宽度”更改宽度。"
   },
   "feat_wikipedia_readableLayout_desc": {
     "message": "围绕搜索、目录、条目正文及其信息重构页面。关闭可恢复原始布局。"
@@ -1713,7 +1723,7 @@
     "message": "布局"
   },
   "wikipedia_group_display": {
-    "message": "显示"
+    "message": "表格和图片"
   },
   "wikipedia_small": {
     "message": "小"

@@ -528,11 +528,14 @@ describe("wikipedia-reader.js parts", () => {
   });
 
   describe("showReference", () => {
+    // ハーネスの textContent は子から組み立てないため、テキストノードも持たせ、カードは子の文字列をつないで読む。
+    const filled = (node, text) => { node.textContent = text; node.replaceChildren(); node.append(new FakeText(text)); return node; };
+    const shown = (node) => node.childNodes.map((child) => child.textContent).join("");
     const referencePage = (options = {}) => {
       const env = loadWikipediaReader(options);
       env.messages = { wikipediaReference: "Reference" };
       const { doc } = env;
-      const note = el(doc, "li", { id: "cite_note-1", children: [el(doc, "span", { classes: ["reference-text"], text: "  Source text  " })] });
+      const note = el(doc, "li", { id: "cite_note-1", children: [filled(el(doc, "span", { classes: ["reference-text"] }), "  Source text  ")] });
       doc.body.append(note);
       const anchor = el(doc, "a");
       anchor.href = `${env.location.origin}${env.location.pathname}#cite_note-1`;
@@ -548,9 +551,9 @@ describe("wikipedia-reader.js parts", () => {
       fns.showReference(anchor);
       const [aside] = asides();
       assert.deepStrictEqual({
-        cls: aside.className, role: aside.getAttribute("role"), label: aside.getAttribute("aria-label"), text: aside.textContent,
+        cls: aside.className, role: aside.getAttribute("role"), label: aside.getAttribute("aria-label"), text: shown(aside),
         left: aside.style.left, top: aside.style.top, anchor: fns.referenceAnchor === anchor,
-      }, { cls: `${P}reference`, role: "note", label: "Reference", text: "Source text", left: "40px", top: "108px", anchor: true });
+      }, { cls: `${P}reference`, role: "note", label: "Reference", text: "  Source text  ", left: "40px", top: "108px", anchor: true });
     });
 
     it("左端からはみ出す位置は、画面の端から 8px 内側へ収める", () => {
@@ -583,16 +586,16 @@ describe("wikipedia-reader.js parts", () => {
 
     it("本文は 1800 文字までに切る", () => {
       const { fns, anchor, note, asides } = referencePage();
-      note.children[0].textContent = "x".repeat(2000);
+      filled(note.children[0], "x".repeat(2000));
       fns.showReference(anchor);
-      assert.equal(asides()[0].textContent.length, 1800);
+      assert.equal(shown(asides()[0]).length, 1800);
     });
 
     it("本文がちょうど 1800 文字なら切らない", () => {
       const { fns, anchor, note, asides } = referencePage();
-      note.children[0].textContent = "x".repeat(1800);
+      filled(note.children[0], "x".repeat(1800));
       fns.showReference(anchor);
-      assert.equal(asides()[0].textContent.length, 1800);
+      assert.equal(shown(asides()[0]).length, 1800);
     });
 
     it("同じリンクを続けて指しても作り直さず、隠す予約だけを取り消す", () => {
@@ -652,16 +655,16 @@ describe("wikipedia-reader.js parts", () => {
 
     it(".reference-text を持たない脚注は、その要素自身の文字列を出す", () => {
       const { fns, doc, asides, link } = referencePage();
-      doc.body.append(el(doc, "li", { id: "cite_note-2", text: " Plain note " }));
+      doc.body.append(filled(el(doc, "li", { id: "cite_note-2" }), " Plain note "));
       fns.showReference(link(`${BASE}#cite_note-2`));
-      assert.equal(asides()[0].textContent, "Plain note");
+      assert.equal(shown(asides()[0]), " Plain note ");
     });
 
     it("id が脚注でなくても、.reference-text を持つ要素なら出す", () => {
       const { fns, doc, asides, link } = referencePage();
-      doc.body.append(el(doc, "span", { id: "refspan", classes: ["reference-text"], text: " Span note " }));
+      doc.body.append(filled(el(doc, "span", { id: "refspan", classes: ["reference-text"] }), " Span note "));
       fns.showReference(link(`${BASE}#refspan`));
-      assert.equal(asides()[0].textContent, "Span note");
+      assert.equal(shown(asides()[0]), " Span note ");
     });
 
     it("プレビューにポインターが載っている間は閉じず、外れたら閉じる", () => {

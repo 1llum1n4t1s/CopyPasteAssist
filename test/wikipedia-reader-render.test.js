@@ -194,7 +194,8 @@ describe("wikipedia-reader.js render", () => {
       const ctx = rendered();
       assert.deepStrictEqual([ctx.doc.listeners.map((l) => l.type), ctx.env.windowListeners.map((l) => l.type), ctx.env.mediaListeners.map((l) => [l.query, l.type])], [
         ["click", "click", "pointerover", "focusin", "pointerout", "focusout", "keydown"],
-        ["popstate", "pagehide", "scroll", "resize", "hashchange", "beforeprint", "afterprint"],
+        // 画像のクリックは MediaViewer に譲るため window の bubble で受ける。
+        ["popstate", "pagehide", "click", "scroll", "resize", "hashchange", "beforeprint", "afterprint"],
         [[WIDE, "change"], [FLOATING, "change"], [DARK, "change"]],
       ]);
     });
@@ -202,7 +203,7 @@ describe("wikipedia-reader.js render", () => {
     it("2回目の render では登録を増やさない", () => {
       const ctx = rendered();
       ctx.fns.render();
-      assert.deepStrictEqual([ctx.doc.listeners.length, ctx.env.windowListeners.length, ctx.env.mediaListeners.length], [7, 7, 3]);
+      assert.deepStrictEqual([ctx.doc.listeners.length, ctx.env.windowListeners.length, ctx.env.mediaListeners.length], [7, 8, 3]);
     });
 
     it("後始末で signal を中止し、保持を捨てる", () => {
@@ -210,6 +211,56 @@ describe("wikipedia-reader.js render", () => {
       const { signal } = ctx.fns.listeners;
       ctx.fns.cleanup();
       assert.deepStrictEqual({ aborted: signal.aborted, listeners: ctx.fns.listeners }, { aborted: true, listeners: null });
+    });
+  });
+
+  describe("後始末の復元", () => {
+    it("代表画像・標準設定の注記と印・サイトの明暗指定・足した notheme をまとめて戻し、サイトの notheme は残す", () => {
+      const ctx = setup({ features: { readableLayout: true }, appearance: { theme: "one-dark" }, page: { infobox: true } });
+      const { doc, root, page } = ctx;
+      root.classList.add("skin-theme-clientpref-day");
+      const link = el(doc, "a", { classes: ["mw-file-description"], children: [el(doc, "img", { attrs: { width: "200" } })] });
+      page.infobox.append(link);
+      const menu = el(doc, "div", { id: "skin-client-prefs-skin-theme" });
+      const own = el(doc, "div", { classes: ["notheme"] });
+      const frame = el(doc, "div", { attrs: { style: 'background-image:url("a.png")' } });
+      ctx.env.styles.set(frame, { get backgroundImage() { return frame.classList.contains("notheme") ? 'url("a.png")' : "none"; } });
+      doc.body.append(menu);
+      page.article.append(own, frame);
+      const state = () => ({
+        lead: link.parentElement.classList.contains(`${P}lead`), notes: menu.children.length, override: root.classList.contains(`${P}override-theme`),
+        night: root.classList.contains("skin-theme-clientpref-night"), notheme: [frame.classList.contains("notheme"), own.classList.contains("notheme")],
+      });
+      ctx.fns.render();
+      const applied = state();
+      ctx.fns.cleanup();
+      assert.deepStrictEqual([applied, state(), link.parentElement === page.infobox, root.classList.contains("skin-theme-clientpref-day")], [
+        { lead: true, notes: 1, override: true, night: true, notheme: [true, true] },
+        { lead: false, notes: 0, override: false, night: false, notheme: [false, true] },
+        true, true,
+      ]);
+    });
+  });
+
+  describe("目次を閉じるときのフォーカス", () => {
+    // 狭い画面で開いた目次。焦点は body（本文のクリックの mousedown 後）にある。
+    const opened = () => {
+      const ctx = rendered({ features: { stickyContents: true } });
+      ctx.fns.contents.open = true;
+      return ctx;
+    };
+    const result = (ctx) => ({ open: ctx.fns.contents.open, onSummary: ctx.doc.activeElement === ctx.fns.contents.firstElementChild });
+
+    it("外側のクリックは閉じるだけで、見出しへフォーカスを移さない", () => {
+      const ctx = opened();
+      ctx.doc.dispatch("click", { target: ctx.doc.body });
+      assert.deepStrictEqual(result(ctx), { open: false, onSummary: false });
+    });
+
+    it("Escape は閉じて見出しへフォーカスを戻す", () => {
+      const ctx = opened();
+      ctx.doc.dispatch("keydown", { key: "Escape", preventDefault() {} });
+      assert.deepStrictEqual(result(ctx), { open: false, onSummary: true });
     });
   });
 
@@ -310,6 +361,20 @@ describe("wikipedia-reader.js render", () => {
         ctx.fns.modern.facts.open = true;
         windowListener(ctx, "afterprint")();
         assert.equal(ctx.fns.modern.facts.open, true);
+      });
+
+      it("紙の幅へ切り替わっても閉じず、印刷後はまた幅に合わせる", () => {
+        const ctx = rendered({ page: { infobox: true } });
+        const narrow = () => {
+          ctx.env.media[WIDE] = false;
+          mediaListener(ctx, WIDE)();
+          return ctx.fns.modern.facts.open;
+        };
+        ctx.fns.modern.facts.open = true;
+        windowListener(ctx, "beforeprint")();
+        const printing = narrow();
+        windowListener(ctx, "afterprint")();
+        assert.deepStrictEqual([printing, narrow()], [true, false]);
       });
 
       it("基本情報が無ければ何もしない", () => {

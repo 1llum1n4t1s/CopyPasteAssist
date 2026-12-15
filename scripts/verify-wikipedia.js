@@ -144,6 +144,11 @@ test("Wikipedia: popup → background → storage → content の操作経路", 
     await popup.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
   });
 
+  // 機能トグルは折りたたみの中にあるので、開いてから押す。
+  const clickFeature = async (selector) => {
+    if (!await popup.$eval(".wikipedia-features", el => el.open)) await popup.click(".wikipedia-features > summary");
+    await popup.click(selector);
+  };
   await t.test("未設定のマスターはOFFでページを変更しない", async () => {
     if (await popup.$eval("#panelWikipedia", el => el.hidden)) {
       await popup.click("#tabWikipedia");
@@ -202,18 +207,18 @@ test("Wikipedia: popup → background → storage → content の操作経路", 
     await page.emulateMediaType(null);
     await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
     assert.equal(await page.$eval(".__cpa-wiki-facts", el => el.open), false);
-    await popup.click("#wikipedia-feature-readableLayout");
+    await clickFeature("#wikipedia-feature-readableLayout");
     await page.waitForSelector(".__cpa-wiki-shell", { hidden: true });
     assert.equal(await page.evaluate(() => Object.values(window.__wikiOriginalNodes).every(({ node, parent }) => node.parentNode === parent)), true);
     assert.equal(await page.$eval("#searchInput", el => el.value), "kept search");
-    await popup.click("#wikipedia-feature-readableLayout");
+    await clickFeature("#wikipedia-feature-readableLayout");
     await page.waitForSelector(".__cpa-wiki-shell");
     assert.equal(await page.$$eval("#firstHeading", els => els.length), 1);
   });
   await t.test("標準の表示パネルだけを隠し、再読込・OFFで正しく復元する", async () => {
     const feature = "#wikipedia-feature-hideAppearance";
     assert.equal(await popup.$eval(feature, el => el.checked), false, "既定では標準パネルを残す");
-    await popup.click(feature);
+    await clickFeature(feature);
     await page.waitForFunction(() => [...document.querySelectorAll("nav.vector-appearance-landmark")].every(el => getComputedStyle(el).display === "none"));
     assert.notEqual(await page.$eval("#page-tools", el => getComputedStyle(el).display), "none", "他のページツールは残す");
     await page.reload({ waitUntil: "load" });
@@ -226,7 +231,7 @@ test("Wikipedia: popup → background → storage → content の操作経路", 
     assert.notEqual(await page.$eval("#appearance-pinned", el => getComputedStyle(el).display), "none");
     await popup.click("#wikipediaToggle");
     await page.waitForFunction(() => document.documentElement.classList.contains("__cpa-wiki-hide-appearance"));
-    await popup.click(feature);
+    await clickFeature(feature);
     await page.waitForFunction(() => [...document.querySelectorAll("nav.vector-appearance-landmark")].every(el => getComputedStyle(el).display !== "none"));
   });
   await t.test("同梱7書体の通常・太字を読込し、選択書体だけを拡張内から取得する", async () => {
@@ -463,8 +468,8 @@ test("Wikipedia: popup → background → storage → content の操作経路", 
       await dispatch("#ref-link", enter);
       await dispatch("#ref-link", leave);
       await dispatch("#ref-link", enter);
-      await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 220)));
-      assert.ok(await page.$(".__cpa-wiki-reference"));
+      // 標準プレビューより後に出すため、表示には待ちがある。
+      await page.waitForSelector(".__cpa-wiki-reference", { timeout: 2000 });
       await dispatch("#ref-link", leave);
       await dispatch(".__cpa-wiki-reference", "pointerenter");
       await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 220)));
@@ -473,6 +478,7 @@ test("Wikipedia: popup → background → storage → content の操作経路", 
       await dispatch("#other-ref-link", enter);
       await dispatch("#other-ref-link", leave);
       await dispatch("#ref-link", enter);
+      await page.waitForSelector(".__cpa-wiki-reference", { timeout: 2000 });
       await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 220)));
       assert.equal(await page.$$eval(".__cpa-wiki-reference", els => els.length), 1);
       await page.keyboard.press("Escape");

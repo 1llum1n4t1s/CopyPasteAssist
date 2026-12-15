@@ -638,6 +638,25 @@ describe("buildWikipediaSettings", () => {
     });
   });
 
+  describe("the article width", () => {
+    const state = (s) => [s.q("#wikipedia-contentWidth").disabled, s.q("#wikipedia-note-contentWidth").textContent];
+
+    const off = { [K.WIKIPEDIA_FEATURES]: { readableLayout: false, narrowContent: false } };
+
+    it("is disabled with a reason while neither layout nor keep-width is on", () => {
+      const s = setup(off);
+      assert.deepEqual(state(s), [true, "wikipedia_contentWidth_off"]);
+    });
+
+    it("becomes usable and explains the fixed width when keep-width is turned on", () => {
+      const s = setup(off);
+      const input = s.q("#wikipedia-feature-narrowContent");
+      input.checked = true;
+      input.dispatch("change");
+      assert.deepEqual(state(s), [false, "wikipedia_contentWidth_fixed"]);
+    });
+  });
+
   describe("a number shown as a slider", () => {
     it("the range and the saved value", () => {
       const s = setup({ [K.WIKIPEDIA_APPEARANCE]: { fontSize: 20 } });

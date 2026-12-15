@@ -2528,6 +2528,13 @@ kagayoi-support-footer {
 .wikipedia-segment input:focus-visible + span { outline: var(--focus-outline); outline-offset: var(--focus-offset); }
 .wikipedia-segment input:disabled + span { cursor: default; }
 .wikipedia-option-note { margin-top: 0; line-height: 1.6; }
+.wikipedia-reset, .wikipedia-features > summary { box-sizing: border-box; min-height: 32px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--ink-soft); font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; cursor: pointer; }
+.wikipedia-reset { display: block; margin: 8px 0; }
+.wikipedia-features > summary { margin-bottom: 8px; }
+.wikipedia-reset:hover, .wikipedia-features > summary:hover { border-color: var(--rule-strong); color: var(--ink); }
+.wikipedia-reset:focus-visible, .wikipedia-features > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wikipedia-option input:disabled { opacity: 0.5; cursor: default; }
+.wikipedia-presets button:disabled { opacity: 0.5; cursor: default; }
 
 /* 説明・ヒント文の末尾 1 語（1 文字）だけが次の行に回らないようにする。非対応のブラウザーでは無視される。
  * 日本語は auto-phrase で文節単位に折る。 */

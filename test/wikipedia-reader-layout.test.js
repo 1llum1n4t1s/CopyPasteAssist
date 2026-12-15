@@ -153,9 +153,13 @@ describe("wikipedia-reader.js layout", () => {
         const { page, fns } = setup({ infobox: true });
         fns.buildModernLayout();
         const facts = page.article.children[0];
-        assert.deepStrictEqual({ cls: facts.className, summary: facts.children[0].textContent, body: facts.children[1], same: fns.modern.facts === facts }, {
-          cls: "__cpa-wiki-facts __cpa-wiki-facts-compact", summary: "Info", body: page.infobox, same: true,
+        // 長い表を高さで切り抜けるよう、表は本体の枠に入れ、その後ろに「すべて表示」を置く。
+        const [summary, body] = facts.children;
+        assert.deepStrictEqual({ cls: facts.className, summary: summary.textContent, body: body.className, same: fns.modern.facts === facts }, {
+          cls: "__cpa-wiki-facts __cpa-wiki-facts-compact", summary: "Info", body: "__cpa-wiki-facts-body", same: true,
         });
+        assert.strictEqual(body.children[0], page.infobox);
+        assert.strictEqual(facts.children[2], fns.modern.more);
       });
 
       it("広い画面では開いて始める", () => {

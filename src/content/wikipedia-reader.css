@@ -723,8 +723,12 @@ html.__cpa-wiki-modern .vector-page-toolbar .vector-menu-tabs li a::before,
 html.__cpa-wiki-modern .vector-page-toolbar .vector-menu-tabs li a::after { display: none; }
 html.__cpa-wiki-modern .vector-page-toolbar :is(.vector-page-toolbar-container, #left-navigation, #right-navigation) { background: none; box-shadow: none; border: 0; }
 html.__cpa-wiki-modern .vector-page-toolbar .vector-menu-tabs li a {
-  display: block;
+  /* Vector の min-height: 32px は余白の外側に足されて下へ伸びるため外し、高さは余白と行で決める。 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: auto;
+  min-height: 0;
   padding: 5px 14px;
   border: 0;
   border-radius: 999px;

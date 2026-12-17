@@ -45,7 +45,6 @@
       "このサイト": "this site",
       "お問い合わせ": "Contact support",
       "閉じる": "Close",
-      "お問い合わせフォーム": "Contact form",
       "{product}へのお問い合わせフォーム": "Contact form for {product}",
       "intro": "Send bug reports, questions, feature requests, or other inquiries about ",
       "introAfter": ". To verify your reply address, enter the six-digit code sent by email the first time you contact us.",
@@ -98,7 +97,6 @@
       "このサイト": "diese Website",
       "お問い合わせ": "Support kontaktieren",
       "閉じる": "Schließen",
-      "お問い合わせフォーム": "Kontaktformular",
       "{product}へのお問い合わせフォーム": "Kontaktformular für {product}",
       "intro": "Senden Sie Fehlermeldungen, Fragen, Funktionswünsche oder andere Anliegen zu ",
       "introAfter": ". Zur Bestätigung Ihrer Antwortadresse geben Sie beim ersten Kontakt den sechsstelligen Code ein, den wir Ihnen per E-Mail senden.",
@@ -151,7 +149,6 @@
       "このサイト": "este sitio",
       "お問い合わせ": "Contactar con soporte",
       "閉じる": "Cerrar",
-      "お問い合わせフォーム": "Formulario de contacto",
       "{product}へのお問い合わせフォーム": "Formulario de contacto de {product}",
       "intro": "Envíe informes de errores, preguntas, solicitudes de funciones u otras consultas sobre ",
       "introAfter": ". Para verificar su dirección de respuesta, introduzca el código de seis dígitos que recibirá por correo electrónico la primera vez que nos contacte.",
@@ -204,7 +201,6 @@
       "このサイト": "ce site",
       "お問い合わせ": "Contacter le support",
       "閉じる": "Fermer",
-      "お問い合わせフォーム": "Formulaire de contact",
       "{product}へのお問い合わせフォーム": "Formulaire de contact pour {product}",
       "intro": "Envoyez des signalements de bugs, des questions, des demandes de fonctionnalités ou toute autre demande concernant ",
       "introAfter": ". Pour vérifier votre adresse de réponse, saisissez le code à six chiffres reçu par e-mail lors de votre premier contact.",
@@ -257,7 +253,6 @@
       "このサイト": "이 사이트",
       "お問い合わせ": "문의하기",
       "閉じる": "닫기",
-      "お問い合わせフォーム": "문의 양식",
       "{product}へのお問い合わせフォーム": "{product} 문의 양식",
       "intro": "",
       "introAfter": "에 대한 버그 신고, 질문, 기능 요청 또는 기타 문의를 보내실 수 있습니다. 회신 주소를 확인하기 위해 처음 문의하실 때는 이메일로 받은 6자리 코드를 입력해 주세요.",
@@ -310,7 +305,6 @@
       "このサイト": "este site",
       "お問い合わせ": "Falar com o suporte",
       "閉じる": "Fechar",
-      "お問い合わせフォーム": "Formulário de contato",
       "{product}へのお問い合わせフォーム": "Formulário de contato de {product}",
       "intro": "Envie relatos de erros, dúvidas, pedidos de recursos ou outras solicitações sobre ",
       "introAfter": ". Para confirmar seu endereço de resposta, informe o código de seis dígitos enviado por e-mail no seu primeiro contato.",
@@ -363,7 +357,6 @@
       "このサイト": "本网站",
       "お問い合わせ": "联系支持",
       "閉じる": "关闭",
-      "お問い合わせフォーム": "联系表单",
       "{product}へのお問い合わせフォーム": "{product} 联系表单",
       "intro": "您可以就 ",
       "introAfter": " 提交错误报告、问题、功能需求或其他咨询。为确认您的回复邮箱，首次联系时请输入通过电子邮件收到的 6 位验证码。",
@@ -416,7 +409,6 @@
       "このサイト": "本網站",
       "お問い合わせ": "聯絡支援",
       "閉じる": "關閉",
-      "お問い合わせフォーム": "聯絡表單",
       "{product}へのお問い合わせフォーム": "{product} 聯絡表單",
       "intro": "您可以就 ",
       "introAfter": " 傳送錯誤回報、問題、功能需求或其他諮詢。為確認您的回覆信箱，首次聯絡時請輸入透過電子郵件收到的 6 位數驗證碼。",
@@ -746,7 +738,7 @@
     render() {
       const id = this.instanceId
       replaceShadowContent(this.shadowRoot, FORM_STYLESHEET_URL, `
-        <form class="panel" novalidate aria-label="${this.t("お問い合わせフォーム")}">
+        <form class="panel" novalidate>
           <p class="intro">${this.language === "ja" ? "" : this.t("intro")}<strong class="product-name"></strong>${this.language === "ja" ? JA_INTRO_AFTER : this.t("introAfter")}</p>
           <div class="grid">
             <div class="field">
@@ -1263,8 +1255,13 @@
       this.shadowRoot.querySelector(".form-host").append(this.form)
       this.trigger.addEventListener("click", () => this.open())
       this.shadowRoot.querySelector(".close").addEventListener("click", () => this.close())
+      // 内側で押して背景で離すと click の target が dialog になるので、押し始めが内側なら閉じない。
+      let pressedInside = false
+      this.dialog.addEventListener("mousedown", (event) => {
+        pressedInside = event.target !== this.dialog
+      })
       this.dialog.addEventListener("click", (event) => {
-        if (event.target === this.dialog) this.close()
+        if (event.target === this.dialog && !pressedInside) this.close()
       })
       this.dialog.addEventListener("close", () => {
         this.finishClose()

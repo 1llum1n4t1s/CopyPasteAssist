@@ -18,7 +18,6 @@ A productivity helper that bundles 14 categories of features into a single popup
 Adjust article width, typeface, text size, and colors on Wikipedia. Includes sticky contents, enlargement of loaded images, and in-page reference previews. Styles Wikipedia’s standard article previews when enabled on Wikipedia. Article text, editing links, and attribution remain available. No external viewer, redirects, or new article fetches.
 
 ■ Features available on Firefox
-
 🔹 YouTube Enhancements (42 sub-features)
 Remove search-result noise, Shorts removal (5 sub-features), watch-page tidying, comment/live-chat hiding, grid column count, hiding unsubscribed channels on Home, hiding "Most relevant" in Subscriptions, subscription channel expansion (subs feed → grid + lazy thumbnail), and more granular controls for YouTube's verbose UI.
 Reduce live latency and switch video quality, playback speed, and player volume. The selectors and archive broadcast time sit as small chips just above the player controls, and other settings open from a gear button.
@@ -79,3 +78,4 @@ Settings are stored in `browser.storage.local`; optional settings sync shares el
 
 ■ Requirements
 Firefox 142 or later.
+=== END ===

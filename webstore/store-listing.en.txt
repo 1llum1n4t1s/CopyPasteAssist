@@ -168,7 +168,7 @@ To tune the readability, audio, and ease of work of the page you are viewing, ac
   To apply settings to the current tab from the popup, and to determine the target tab for the Volume Booster.
 
   storage:
-  To save feature on/off states, slider settings, the color-picker history, and the Notepad memo (encrypted) on the device (chrome.storage.local). Only when the optional "Sync settings across PCs" is turned on, the eligible settings and the encrypted Notepad memo with its key are also saved to chrome.storage.sync. The color-picker history and sign-in details are not synced.
+  To save feature on/off states, slider settings, the color-picker history, and the Notepad memo (encrypted) on the device (chrome.storage.local). Only when the optional "Sync settings across PCs" is turned on, the eligible settings and the encrypted Notepad memo with its key are also saved to chrome.storage.sync. The color-picker history and sign-in details are not synced. An unsent inquiry draft is kept temporarily in memory (chrome.storage.session) and is removed after sending or when the browser closes.
 
   offscreen:
   To keep the Volume Booster's audio processing (amplification, 10-band equalizer, and compression with an AudioContext) running outside the Service Worker. Tab audio captured with tabCapture is only processed in this offscreen document and played back again; nothing is recorded, saved, or sent externally.

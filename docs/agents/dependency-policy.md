@@ -11,6 +11,7 @@
 
 - css-what は web-ext > addons-linter > cheerio 経由の 6.2.2 に GHSA-4x64-245j-54h4 / GHSA-2xp8-p559-r942 / GHSA-9j36-46c5-8qff があり、cheerio-select 2 系が ^6 のままなので 8.1.0 以降へ override（web-ext lint で互換を確認済み。上流が 8 系へ上がったら撤去）。
 - minimatch は 11.0.8 以降、multimatch は named import 対応の 8 系へ override。cross-spawn は 7.1.1 未満（Windows の引数注入）を 7.1.2 以降へ override（eslint が ^7 を要求するので 8 系へは上げない）。
-- node-forge は bun.lock の adbkit 依存記録が古いままで `bun audit fix` でも上がらないため、1.4.4 を下限として override（override なしで lock が 1.4.4 以上に解決されたら撤去）。
+- semver は web-ext > update-notifier（と package-json、jsonwebtoken）の bun.lock の依存記録が 7.8.5 固定のまま上がらず（実際の要求は ^7.x）、GHSA-rfgr-cjwv-66j6 があるため、7.8.6 以降へ override（override なしで lock が 7.8.6 以上に解決されたら撤去）。
 - ESLint 設定の ESM 経路は @eslint/eslintrc@3.3.7 と @eslint/config-array@0.21.2 の最小 import patch で互換性を保つ。
-- web-ext は 10.9.0 で FileFilter の windowsPathsNoEscape が本体に入ったため、旧パッチ（10.8.0 用）は撤去した。- CVE-2026-93753（GHSA-gcqx-w48m-w2h4）の deepmerge 4.3.1 は公式修正版が未公開のため、`patches/deepmerge@4.3.1.patch`（patchedDependencies）で戻り値への書込みを own データ属性にし `__proto__` 経由の prototype 汚染を防ぐ。`bun run test:dependencies` で検証し、公式修正版の採用時に要否を再確認する。
+- web-ext は 10.9.0 で FileFilter の windowsPathsNoEscape が本体に入ったため、旧パッチ（10.8.0 用）は撤去した。
+- CVE-2026-93753（GHSA-gcqx-w48m-w2h4）の deepmerge 4.3.1 は公式修正版が未公開のため、`patches/deepmerge@4.3.1.patch`（patchedDependencies）で戻り値への書込みを own データ属性にし `__proto__` 経由の prototype 汚染を防ぐ。`bun run test:dependencies` で検証し、公式修正版の採用時に要否を再確認する。

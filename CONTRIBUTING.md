@@ -10,7 +10,7 @@ LLM (Claude / Codex 等) 向けの詳細な実装規約は [AGENTS.md](AGENTS.md
 
 ## 開発環境
 
-- **Bun**: 1.4.5（package.json の packageManager と CI で固定）
+- **Bun**: 1.5.0（package.json の packageManager と CI で固定）
 - **対象ブラウザ**: Chrome 140+ / Firefox 142+
 
 ## セットアップ

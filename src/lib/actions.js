@@ -469,18 +469,21 @@ const SearchFixer = Object.freeze({
 
   /**
    * MAIN world から届いた guide 登録チャンネル payload を検証・正規化する（純粋関数）。
-   * channel / type / id の照合は呼び出し側が行い、ここでは sectionIndex・sort・entries の形だけを検証する。
+   * channel / type / id の照合は呼び出し側が行い、ここでは container・sectionIndex・sort・entries の形だけを検証する。
+   * container は sectionIndex が指す要素の種類で、"collapsible" は新しい guide の折りたたみ欄
+   * （ytd-guide-collapsible-section-entry-renderer）、それ以外は旧 guide の ytd-guide-section-renderer。
    *
    * @param {*} data JSON.parse 後の payload
-   * @returns {{sectionIndex:number, sort:string, entries:Array<{id:string,url:string,name:string,avatar:string,live:boolean,fresh:boolean}>|null}|null}
+   * @returns {{container:"section"|"collapsible", sectionIndex:number, sort:string, entries:Array<{id:string,url:string,name:string,avatar:string,live:boolean,fresh:boolean}>|null}|null}
    *   不正なら null。entries が null の payload は section 無しとして entries:null で返す。
    */
   normalizeGuideSubsPayload(data) {
     if (!data || typeof data !== "object") return null;
-    const sorts = ["CHANNEL_ACTIVITY", "CHANNEL_RELEVANCE", "CHANNEL_ALPHABETICAL"];
+    const sorts = ["CHANNEL_ACTIVITY", "CHANNEL_RELEVANCE", "CHANNEL_ALPHABETICAL", SearchFixer.GUIDE_SORT_UNKNOWN];
     if (!sorts.includes(data.sort)) return null;
+    const container = data.container === "collapsible" ? "collapsible" : "section";
     const sectionIndex = Number.isInteger(data.sectionIndex) ? data.sectionIndex : -1;
-    if (data.entries === null) return { sectionIndex, sort: data.sort, entries: null };
+    if (data.entries === null) return { container, sectionIndex, sort: data.sort, entries: null };
     if (!Array.isArray(data.entries) || data.entries.length > 500) return null;
     const entries = [];
     for (const e of data.entries) {
@@ -497,7 +500,7 @@ const SearchFixer = Object.freeze({
       if (!avatar.startsWith("https://") && !avatar.startsWith("http://")) avatar = "";
       entries.push({ id: e.id, url, name, avatar, live: e.live === true, fresh: e.fresh === true });
     }
-    return { sectionIndex, sort: data.sort, entries };
+    return { container, sectionIndex, sort: data.sort, entries };
   },
 
   /**
@@ -873,6 +876,9 @@ const SearchFixer = Object.freeze({
   SUBS_LIVE_TTL_MS: 180000,
   /** 配信中情報の再取得に失敗しても古い値を使い続ける上限（10 分）。 */
   SUBS_LIVE_STALE_MS: 600000,
+  /** 並べ替え種別を持たない新しい guide（2026-12〜）の sort。youtube-guide-subs-main.js と一致させる。
+   *  一覧キャッシュの鍵に使い、五十音順ではない扱い（配信中の取得を行う）にする。 */
+  GUIDE_SORT_UNKNOWN: "GUIDE_SORT_UNKNOWN",
 
   /**
    * タイトル / チャンネル名の文字種から、そのカードが自国コンテンツか判定する（純粋関数）。

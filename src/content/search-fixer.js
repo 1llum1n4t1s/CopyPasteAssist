@@ -2114,6 +2114,8 @@
   let subsGuideListening = false;
   /** @type {number} guide 応答が示した登録チャンネル section の添字（未確定 -1 = 見出し文言で探す） */
   let subsGuideSectionIndex = -1;
+  /** @type {"section"|"collapsible"} subsGuideSectionIndex が指す要素の種類（旧 guide / 新 guide の折りたたみ欄） */
+  let subsGuideContainer = "section";
   /** @type {number} 非同期の描画結果を、OFF・遷移・新しい応答の後に捨てるための世代番号 */
   let subsRenderGen = 0;
   /** 配信中取得（/feed/subscriptions の 1 ページ目）の結果。ページ内メモリだけに持ち、storage へは書かない。 */
@@ -2191,7 +2193,7 @@
     if (leftnavInjectObserver) {
       try { leftnavInjectObserver.disconnect(); } catch {}
     }
-    const items = section.querySelector("#items");
+    const items = subsItemsOf(section);
     if (!items) return;
     leftnavInjectObserver = new MutationObserver(() => {
       // /rere B2-012/B2-018: extension reload で orphan 化したら全 observer / timer を停止
@@ -2247,7 +2249,7 @@
         const finalObserver = leftnavInjectObserver;
         const finalSection = leftnavSectionWatched;
         if (finalObserver && finalSection) {
-          const freshItems = finalSection.querySelector("#items");
+          const freshItems = subsItemsOf(finalSection);
           if (freshItems) {
             try { finalObserver.takeRecords(); } catch {}
             try { finalObserver.observe(freshItems, { childList: true }); } catch {}
@@ -2259,37 +2261,60 @@
 
   // ----- 共通 helpers -----
 
+  // guide の形は 2 通りある。旧: 登録チャンネルが独立した ytd-guide-section-renderer で、項目は直下の #items。
+  // 新（2026-12〜）: guide 全体が 1 つの ytd-guide-section-renderer になり、登録チャンネルはその中の
+  // 折りたたみ欄（ytd-guide-collapsible-section-entry-renderer）で、項目は #section-items。
+  const SUBS_COLLAPSIBLE_TAG = "ytd-guide-collapsible-section-entry-renderer";
+
   /**
-   * leftnav の「登録チャンネル」セクションを返す。guide 応答で添字が分かっていればそれを使い
-   * （ロケール非依存）、未確定のときだけ見出しの a[title] で識別する。
+   * leftnav の「登録チャンネル」の欄を返す。guide 応答で添字が分かっていればそれを使い
+   * （ロケール非依存）、未確定のときだけ見出しで識別する（新 guide は見出しのリンク先、旧 guide は a[title]）。
    */
   function findSubsSection() {
     if (subsGuideSectionIndex >= 0) {
-      const byIndex = document.querySelectorAll("ytd-guide-section-renderer")[subsGuideSectionIndex];
+      const tag = subsGuideContainer === "collapsible" ? SUBS_COLLAPSIBLE_TAG : "ytd-guide-section-renderer";
+      const byIndex = document.querySelectorAll(tag)[subsGuideSectionIndex];
       if (isSubsSection(byIndex)) return byIndex;
     }
     const headers = document.querySelectorAll("ytd-guide-entry-renderer#header-entry");
     for (const e of headers) {
       const a = e.querySelector("a");
       const t = a?.getAttribute("title");
-      if (t === "登録チャンネル" || t === "Subscriptions") {
-        return e.closest("ytd-guide-section-renderer");
+      const named = t === "登録チャンネル" || t === "Subscriptions";
+      // 新 guide の見出しは /feed/subscriptions へ遷移し、旧 guide の見出し（折りたたみ要素の中にある）は
+      // /feed/channels へ遷移する。名前だけで折りたたみ要素を選ぶと、旧 guide で見出し要素の空の
+      // #section-items を登録欄と取り違えるため、折りたたみ欄は遷移先で見分ける。
+      const collapsible = e.closest(SUBS_COLLAPSIBLE_TAG);
+      if (collapsible?.querySelector("#section-items")
+        && (a?.getAttribute("href") || "").startsWith("/feed/subscriptions")) {
+        return collapsible;
       }
+      if (named) return e.closest("ytd-guide-section-renderer");
     }
     return null;
   }
 
+  /** 登録欄の項目コンテナ（新 guide の折りたたみ欄は #section-items、旧 guide は #items）。 */
+  function subsItemsOf(section) {
+    if (!section) return null;
+    return section.querySelector(section.localName === SUBS_COLLAPSIBLE_TAG ? "#section-items" : "#items");
+  }
+
   /**
    * section が登録欄か、ロケール非依存の印で確かめる。見出しのリンクが /feed/channels、または
-   * 直下の項目のリンクが /@ か /channel/UC（自前の要素は除く）。偽の添字・欄の並び変化で別の欄を選ばないため。
+   * 項目のリンクが /@ か /channel/UC（自前の要素は除く）。偽の添字・欄の並び変化で別の欄を選ばないため。
+   * 折りたたみ欄でない section では、配下の折りたたみ欄の中のリンクを数えない（新 guide で全体を包む
+   * section を、中の登録チャンネル欄のリンクで登録欄と取り違えないため）。
    */
   function isSubsSection(section) {
-    const items = section?.querySelector("#items");
+    const items = subsItemsOf(section);
     if (!items) return false;
     const headerLink = section.querySelector("ytd-guide-entry-renderer#header-entry a");
     if ((headerLink?.getAttribute("href") || "").startsWith("/feed/channels")) return true;
+    const outer = section.localName !== SUBS_COLLAPSIBLE_TAG;
     for (const a of items.querySelectorAll("a")) {
       if (a.classList.contains(SUBS_INJECT_MARKER) || a.classList.contains(SUBS_SHORTCUT_MARKER)) continue;
+      if (outer && a.closest(SUBS_COLLAPSIBLE_TAG)) continue;
       const href = a.getAttribute("href") || "";
       if (href.startsWith("/@") || href.startsWith("/channel/UC")) return true;
     }
@@ -2392,6 +2417,7 @@
       return;
     }
     subsGuideSectionIndex = payload.sectionIndex;
+    subsGuideContainer = payload.container;
     ensureLeftnavObservers();
     renderSubsLeftnav(payload);
   }
@@ -2424,7 +2450,7 @@
     } finally {
       if (observer && leftnavInjectObserver === observer) {
         try { observer.takeRecords(); } catch {}
-        const items = leftnavSectionWatched?.querySelector("#items");
+        const items = subsItemsOf(leftnavSectionWatched);
         if (items) {
           try { observer.observe(items, { childList: true }); } catch {}
         }
@@ -2570,8 +2596,7 @@
 
   /** guide の並び（配信中が先頭）＋ feed の追加分を、登録欄 #items の自前コンテナへ冪等に描画する。 */
   function paintSubsLeftnav(entries, feed, live) {
-    const section = findSubsSection();
-    const items = section?.querySelector("#items");
+    const items = subsItemsOf(findSubsSection());
     if (!items) return;
     const plan = SearchFixer.planSubsLeftnav(entries, feed, live)
       .map((p) => ({ ...p, href: SearchFixer.normalizeChannelHref(p.href) }))
@@ -3085,16 +3110,19 @@
       if (existing) existing.remove();
       return;
     }
-    if (existing) return; // idempotent
     // subs section の sibling として insertBefore すると Polymer dom-repeat が reorder を発動して
-    // section が leftnav 末尾に飛ばされるため、`#items` 配下に inject する (subsLeftnavInjectAll
-    // と同じパターン)。`#items.firstElementChild` は collapsible expander で見出しっぽく振る舞う
-    // ので、それより後ろの最初のチャンネル entry の直前に挿入することで「見出し直下、リスト最上」
-    // 位置になる。`#header-entry` は別の `#header` div 内で `#items` の外。
-    const section = findSubsSection();
-    if (!section) return;
-    const itemsDiv = section.querySelector("#items");
+    // section が leftnav 末尾に飛ばされるため、項目コンテナ（旧 guide は `#items`、新 guide は
+    // `#section-items`）配下に inject する (subsLeftnavInjectAll と同じパターン)。旧 guide の
+    // `#items.firstElementChild` は collapsible expander で見出しっぽく振る舞うので、それより後ろの
+    // 最初のチャンネル entry の直前に挿入することで「見出し直下、リスト最上」位置になる。
+    // `#header-entry` は別の `#header` div 内で項目コンテナの外。
+    const itemsDiv = subsItemsOf(findSubsSection());
     if (!itemsDiv) return;
+    if (existing) {
+      if (existing.parentNode === itemsDiv) return; // idempotent
+      // guide の作り直し・形の変化で別の場所に残ったものは、登録欄へ置き直す。
+      existing.remove();
+    }
     const entry = document.createElement("a");
     entry.className = SUBS_SHORTCUT_MARKER;
     entry.href = "/feed/channels";

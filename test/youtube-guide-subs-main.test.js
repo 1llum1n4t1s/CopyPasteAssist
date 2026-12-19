@@ -1,7 +1,7 @@
 "use strict";
 // 押し下げ判定: IIFE が何も公開せず、全テストが postMessage 経由のため「残す（IIFE 非公開で押し下げ不可）」。fake document だけで速い。
 // Cases 対応表（欠落 0）: onMessage=describe「onMessage（要求の検証）」（形式・channel・type・id・source・origin・512/513 境界）、
-// read=「read」（null・先頭 CHANNEL_・非文字列 sort・例外）、collect=「collect」（折りたたみ・FEchannels・UC・重複・500/501・深さ 10/11・走査 20000 境界）、
+// read=「read」（null・先頭 CHANNEL_・非文字列 sort・例外・新 guide の折りたたみ欄）、collect=「collect」（折りたたみ・FEchannels・UC・重複・500/501・深さ 10/11・走査 20000 境界）、
 // toEntry=「toEntry」（全項目・live/fresh・runs・title・url 代替）、avatarOf=「avatarOf」（最大幅・同幅・幅なし・空 url・空配列・非配列）。
 // 省いた low 関数: str(1)、textOf(4)、toEntry(4) は read 経由で全分岐を通している。
 // 登録チャンネル一覧リーダー（MAIN world）を、guide データを模した fake の document で検証する。
@@ -29,10 +29,13 @@ const channel = (id, extra = {}) => ({
 });
 const feChannels = { guideEntryRenderer: { navigationEndpoint: { browseEndpoint: { browseId: "FEchannels" } } } };
 const section = (items, sort = "CHANNEL_ACTIVITY") => ({ data: { sort, items } });
+/** 新しい guide の折りたたみ欄（ytd-guide-collapsible-section-entry-renderer）。header は見出しの guideEntryRenderer。 */
+const collapsible = (sectionItems, header = { entryData: { guideEntryData: { guideEntryId: "subscriptions-channels-header" } } }) =>
+  ({ data: { headerEntry: { guideEntryRenderer: header }, sectionItems } });
 // 見た目に出る項目（id と名前だけで足りる最小の guideEntryRenderer）
 const bare = (id, extra = {}) => ({ guideEntryRenderer: { navigationEndpoint: { browseEndpoint: { browseId: id } }, ...extra } });
 
-const load = ({ sections = [], top = true, queryThrows = false, times = 1 } = {}) => {
+const load = ({ sections = [], collapsibles = [], top = true, queryThrows = false, collapsibleThrows = false, times = 1 } = {}) => {
   const listeners = [];
   const posted = [];
   let writes = 0;
@@ -40,7 +43,10 @@ const load = ({ sections = [], top = true, queryThrows = false, times = 1 } = {}
   const document = {
     querySelectorAll: (selector) => {
       if (queryThrows) throw new Error("文書破棄中");
-      return selector === "ytd-guide-section-renderer" ? sections.map(guard) : [];
+      if (selector === "ytd-guide-section-renderer") return sections.map(guard);
+      if (selector !== "ytd-guide-collapsible-section-entry-renderer") return [];
+      if (collapsibleThrows) throw new Error("文書破棄中");
+      return collapsibles.map(guard);
     },
   };
   const window = {
@@ -143,7 +149,7 @@ describe("onMessage（要求の検証）", () => {
     const base = JSON.stringify(request({ pad: "" }));
     const padded = JSON.stringify(request({ pad: "x".repeat(512 - base.length) }));
     assert.equal(padded.length, 512);
-    assert.deepEqual(ignored(padded), [{ channel: CHANNEL, type: "guide-subs", id: ID, sectionIndex: 0, sort: "CHANNEL_ACTIVITY", entries: [] }]);
+    assert.deepEqual(ignored(padded), [{ channel: CHANNEL, type: "guide-subs", id: ID, container: "section", sectionIndex: 0, sort: "CHANNEL_ACTIVITY", entries: [] }]);
   });
 
   it("513 文字の要求は無視する", () => {
@@ -157,12 +163,12 @@ describe("onMessage（要求の検証）", () => {
 describe("read（登録チャンネル section の選択）", () => {
   it("該当 section が無いときは null を返す", () => {
     const [reply] = replyTo({ sections: [{ data: { sort: "OTHER" } }, { data: {} }] });
-    assert.deepEqual(reply, { channel: CHANNEL, type: "guide-subs", id: ID, sectionIndex: null, sort: null, entries: null });
+    assert.deepEqual(reply, { channel: CHANNEL, type: "guide-subs", id: ID, container: null, sectionIndex: null, sort: null, entries: null });
   });
 
   it("section が 1 つも無いときは null を返す", () => {
     const [reply] = replyTo({ sections: [] });
-    assert.deepEqual(reply, { channel: CHANNEL, type: "guide-subs", id: ID, sectionIndex: null, sort: null, entries: null });
+    assert.deepEqual(reply, { channel: CHANNEL, type: "guide-subs", id: ID, container: null, sectionIndex: null, sort: null, entries: null });
   });
 
   it("CHANNEL_ で始まる最初の section の添字と sort を返す", () => {
@@ -199,6 +205,59 @@ describe("read（登録チャンネル section の選択）", () => {
   it("要求の id をそのまま返す", () => {
     const [reply] = replyTo({ sections: [section([])] });
     assert.deepEqual([reply.type, reply.id], ["guide-subs", ID]);
+  });
+});
+
+describe("read（新しい guide の折りたたみ欄）", () => {
+  const feSubs = { navigationEndpoint: { browseEndpoint: { browseId: "FEsubscriptions" } } };
+
+  it("見出しの guideEntryId が登録チャンネルの欄の添字・不明の sort・項目を返す", () => {
+    const [reply] = replyTo({ sections: [{ data: { items: [] } }],
+      collapsibles: [collapsible([channel("UCyou")], { entryData: { guideEntryData: { guideEntryId: "you" } } }), collapsible([channel("UCaaa"), channel("UCbbb")])] });
+    assert.deepEqual([reply.container, reply.sectionIndex, reply.sort, reply.entries.map((e) => e.id)],
+      ["collapsible", 1, "GUIDE_SORT_UNKNOWN", ["UCaaa", "UCbbb"]]);
+  });
+
+  it("見出しの遷移先が FEsubscriptions の欄も登録チャンネルとみなす", () => {
+    const [reply] = replyTo({ collapsibles: [collapsible([channel("UCaaa")], feSubs)] });
+    assert.deepEqual([reply.container, reply.sectionIndex], ["collapsible", 0]);
+  });
+
+  it("「もっと見る」内の項目も集める", () => {
+    const more = { guideCollapsibleEntryRenderer: { expanderItem: bare("FEchannels"), expandableItems: [channel("UCccc")] } };
+    const [reply] = replyTo({ collapsibles: [collapsible([channel("UCaaa"), more], { ...feSubs, entryData: { guideEntryData: { guideEntryId: "subscriptions-channels-header" } } })] });
+    assert.deepEqual(reply.entries.map((e) => e.id), ["UCaaa", "UCccc"]);
+  });
+
+  it("旧 guide の CHANNEL_ section があればそちらを先に返す", () => {
+    const [reply] = replyTo({ sections: [section([channel("UCold")])], collapsibles: [collapsible([channel("UCnew")])] });
+    assert.deepEqual([reply.container, reply.sort, reply.entries.map((e) => e.id)], ["section", "CHANNEL_ACTIVITY", ["UCold"]]);
+  });
+
+  it("見出しが登録チャンネルでない欄だけなら null を返す", () => {
+    const [reply] = replyTo({ collapsibles: [collapsible([channel("UCaaa")], { entryData: { guideEntryData: { guideEntryId: "you" } } })] });
+    assert.deepEqual([reply.container, reply.sectionIndex, reply.sort, reply.entries], [null, null, null, null]);
+  });
+
+  it("data を持たない欄は読み飛ばす", () => {
+    const [reply] = replyTo({ collapsibles: [{}, collapsible([channel("UCaaa")])] });
+    assert.equal(reply.sectionIndex, 1);
+  });
+
+  it("headerEntry に guideEntryRenderer が無い欄は読み飛ばす", () => {
+    const [reply] = replyTo({ collapsibles: [{ data: { headerEntry: {} } }, collapsible([channel("UCaaa")])] });
+    assert.equal(reply.sectionIndex, 1);
+  });
+
+  it("折りたたみ欄の取得が例外でも null を返す", () => {
+    const [reply] = replyTo({ collapsibleThrows: true });
+    assert.deepEqual([reply.container, reply.sectionIndex, reply.entries], [null, null, null]);
+  });
+
+  it("項目の走査が例外でも null を返す", () => {
+    const data = { headerEntry: { guideEntryRenderer: feSubs }, get sectionItems() { throw new Error("壊れた guide データ"); } };
+    const [reply] = replyTo({ collapsibles: [{ data }] });
+    assert.deepEqual([reply.container, reply.sectionIndex, reply.entries], [null, null, null]);
   });
 });
 

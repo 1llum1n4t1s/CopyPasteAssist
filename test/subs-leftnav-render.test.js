@@ -115,7 +115,7 @@ const el = (tag, attrs = {}, kids = []) => {
   return n;
 };
 
-const createEnv = ({ pathname = "/", cache = null, fetchOk = false, fetchThrows = false, nativeHref = (n) => `/@n${n}`, legacy = {},
+const createEnv = ({ newGuide = false, pathname = "/", cache = null, fetchOk = false, fetchThrows = false, nativeHref = (n) => `/@n${n}`, legacy = {},
   liveHtml = "", liveFetch = null, channelsFetch = null, channelsDoc = null, scripts: initialScripts = [] } = {}) => {
   const liveCalls = [];
   const clock = { offset: 0, perf: 1000 };
@@ -133,12 +133,30 @@ const createEnv = ({ pathname = "/", cache = null, fetchOk = false, fetchThrows 
     el("ytd-guide-entry-renderer", { id: "n2" }, [el("a", { href: nativeHref(2) })]),
   ];
   const expander = el("ytd-guide-collapsible-entry-renderer");
-  const header = el("ytd-guide-collapsible-section-entry-renderer");
-  const items = el("div", { id: "items" }, [header, ...natives, expander]);
-  const subsSection = el("ytd-guide-section-renderer", {}, [items]);
-  // 先頭の欄（ホーム等）。登録チャンネルへのリンクは無く、/feed/subscriptions だけを持つ。
-  const homeItems = el("div", { id: "items" }, [el("ytd-guide-entry-renderer", {}, [el("a", { href: "/feed/subscriptions" })])]);
-  const body = el("body", {}, [el("ytd-guide-section-renderer", {}, [homeItems]), subsSection]);
+  let header, items, subsSection, homeItems, body;
+  if (newGuide) {
+    // 新しい guide（2026-12〜）: section は 1 つだけで、その #items にホームと折りたたみ欄（マイページ・登録チャンネル）が並ぶ。
+    // 登録欄の見出しは #header の中、項目は #section-items-wrapper > #section-items の中にある。
+    const collapsible = (href, title, kids) => el("ytd-guide-collapsible-section-entry-renderer", {}, [
+      el("div", { id: "header" }, [el("ytd-guide-entry-renderer", { id: "header-entry" }, [el("a", { href, title })])]),
+      el("div", { id: "section-items-wrapper" }, [el("div", { id: "section-items" }, kids)]),
+    ]);
+    items = el("div", { id: "section-items" }, [...natives, expander]);
+    subsSection = collapsible("/feed/subscriptions", "登録チャンネル", []);
+    subsSection.children[1].children = [items];
+    items.parentNode = subsSection.children[1];
+    header = subsSection.children[0];
+    const you = collapsible("/feed/you", "マイページ", [el("ytd-guide-entry-renderer", {}, [el("a", { href: "/feed/history" })])]);
+    homeItems = el("div", { id: "items" }, [el("ytd-guide-entry-renderer", {}, [el("a", { href: "/" })]), you, subsSection]);
+    body = el("body", {}, [el("ytd-guide-section-renderer", {}, [homeItems])]);
+  } else {
+    header = el("ytd-guide-collapsible-section-entry-renderer");
+    items = el("div", { id: "items" }, [header, ...natives, expander]);
+    subsSection = el("ytd-guide-section-renderer", {}, [items]);
+    // 先頭の欄（ホーム等）。登録チャンネルへのリンクは無く、/feed/subscriptions だけを持つ。
+    homeItems = el("div", { id: "items" }, [el("ytd-guide-entry-renderer", {}, [el("a", { href: "/feed/subscriptions" })])]);
+    body = el("body", {}, [el("ytd-guide-section-renderer", {}, [homeItems]), subsSection]);
+  }
   const scripts = [...initialScripts];
   const document = {
     readyState: "complete", hidden: false, body, head: el("head"), documentElement: el("html"),
@@ -276,6 +294,36 @@ describe("描画", () => {
   it("ネイティブ要素へ書かない", async () => {
     const env = await createRendered(LIVE_FRESH);
     assert.deepEqual(env.natives.map((n) => n.writes), [0, 0]);
+  });
+
+  describe("新しい guide（登録欄が折りたたみ欄）", () => {
+    const createNewGuide = async () => {
+      const env = createEnv({ newGuide: true });
+      await env.boot();
+      env.outerBefore = [...env.homeItems.children];
+      await env.respond(LIVE_FRESH, { container: "collapsible", sectionIndex: 1, sort: "GUIDE_SORT_UNKNOWN" });
+      return env;
+    };
+
+    it("配信中を先頭に、登録欄の #section-items へ並べる", async () => {
+      const env = await createNewGuide();
+      assert.deepEqual(env.keys(), [uc(2), uc(1), uc(3)]);
+    });
+
+    it("コンテナはもっと見るの直前に置く", async () => {
+      const env = await createNewGuide();
+      assert.equal(env.box().nextElementSibling, env.expander);
+    });
+
+    it("外側の #items には書かない", async () => {
+      const env = await createNewGuide();
+      assert.deepEqual(env.homeItems.children, env.outerBefore);
+    });
+
+    it("自前の書き込みで #section-items の監視を再発火させない", async () => {
+      const env = await createNewGuide();
+      assert.equal(env.observer().pending, 0);
+    });
   });
 
   it("同じ応答の 2 回目の適用では DOM を一切変えない", async () => {

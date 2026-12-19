@@ -215,9 +215,12 @@ a.__cpa-sfx-subs-injected > .__cpa-sfx-leftnav-fallback {
 
 /* 自前コンテナがある登録欄では、ネイティブのチャンネル項目と「もっと見る」を隠す
  * （同じチャンネルを二重に出さない）。見出し（#header-entry・ytd-guide-collapsible-section-entry-renderer）と
- * すべての登録チャンネルショートカット（a.__cpa-sfx-subs-shortcut）は対象外。 */
+ * すべての登録チャンネルショートカット（a.__cpa-sfx-subs-shortcut）は対象外。
+ * 旧 guide は欄直下の #items、新 guide（2026-12〜）は折りたたみ欄の #section-items が項目コンテナ。 */
 ytd-guide-section-renderer #items:has(> .__cpa-sfx-subs-list) > ytd-guide-entry-renderer:not(#header-entry),
-ytd-guide-section-renderer #items:has(> .__cpa-sfx-subs-list) > ytd-guide-collapsible-entry-renderer {
+ytd-guide-section-renderer #items:has(> .__cpa-sfx-subs-list) > ytd-guide-collapsible-entry-renderer,
+ytd-guide-collapsible-section-entry-renderer #section-items:has(> .__cpa-sfx-subs-list) > ytd-guide-entry-renderer,
+ytd-guide-collapsible-section-entry-renderer #section-items:has(> .__cpa-sfx-subs-list) > ytd-guide-collapsible-entry-renderer {
   display: none !important;
 }
 

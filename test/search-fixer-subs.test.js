@@ -291,6 +291,63 @@ describe("applySubsAllShortcut", () => {
     env.fns.applySubsAllShortcut();
     assert.equal(shortcutIn(env), null);
   });
+
+  /** 新しい guide: 全体を包む section の #items にホームと折りたたみ欄が並び、登録欄の項目は #section-items にある。 */
+  const withNewGuide = () => {
+    const env = setup({ pathname: "/", features: { subsAllShortcut: true } });
+    env.document.createElementNS = (_ns, tag) => element(tag);
+    env.document.createElement = (tag) => element(tag);
+    const header = element("ytd-guide-entry-renderer", "header-entry");
+    const link = element("a");
+    link.setAttribute("title", "Subscriptions");
+    link.setAttribute("href", "/feed/subscriptions");
+    header.append(link);
+    const headerBox = element("div", "header");
+    headerBox.append(header);
+    const sectionItems = element("div", "section-items");
+    const first = element("ytd-guide-entry-renderer");
+    sectionItems.append(first);
+    sectionItems.querySelector = (selector) => (selector.includes(":not(#header-entry)") ? first : null);
+    const wrapper = element("div", "section-items-wrapper");
+    wrapper.append(sectionItems);
+    const collapsible = element("ytd-guide-collapsible-section-entry-renderer");
+    // 本番は localName で折りたたみ欄を見分ける（FakeElement は localName を持たないため足す）。
+    collapsible.localName = "ytd-guide-collapsible-section-entry-renderer";
+    collapsible.append(headerBox, wrapper);
+    const outerItems = element("div", "items");
+    const home = element("ytd-guide-entry-renderer");
+    outerItems.append(home, collapsible);
+    const outer = element("ytd-guide-section-renderer");
+    outer.append(outerItems);
+    env.document.body.append(outer);
+    return { ...env, outerItems, home, collapsible, sectionItems, first };
+  };
+
+  it("the new guide puts the shortcut at the top of the subscriptions list, not above Home", () => {
+    const env = withNewGuide();
+    env.fns.applySubsAllShortcut();
+    assert.deepEqual(env.sectionItems.children, [shortcutIn(env), env.first]);
+    assert.deepEqual(env.outerItems.children, [env.home, env.collapsible]);
+  });
+
+  it("a shortcut left outside the subscriptions list is moved into it", () => {
+    const env = withNewGuide();
+    const stale = element("a");
+    stale.className = SHORTCUT;
+    env.outerItems.prepend(stale);
+    env.fns.applySubsAllShortcut();
+    assert.deepEqual(env.sectionItems.children, [shortcutIn(env), env.first]);
+    assert.deepEqual(env.outerItems.children, [env.home, env.collapsible]);
+  });
+
+  it("a shortcut stays while the subscriptions list is missing", () => {
+    const env = setup({ pathname: "/", features: { subsAllShortcut: true } });
+    const existing = element("a");
+    existing.className = SHORTCUT;
+    env.document.body.append(existing);
+    env.fns.applySubsAllShortcut();
+    assert.equal(shortcutIn(env), existing);
+  });
 });
 
 describe("isForeignLockup", () => {

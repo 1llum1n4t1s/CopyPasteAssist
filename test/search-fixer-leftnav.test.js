@@ -21,7 +21,8 @@ const SEAM = `{
   get leftnavReinjectTimer() { return leftnavReinjectTimer; }, set leftnavReinjectTimer(v) { leftnavReinjectTimer = v; },
   get leftnavBodyScanTimer() { return leftnavBodyScanTimer; }, set leftnavBodyScanTimer(v) { leftnavBodyScanTimer = v; },
   get subsGuideSectionIndex() { return subsGuideSectionIndex; }, set subsGuideSectionIndex(v) { subsGuideSectionIndex = v; },
-  get subsGuidePendingId() { return subsGuidePendingId; }, set subsGuidePendingId(v) { subsGuidePendingId = v; }
+  get subsGuidePendingId() { return subsGuidePendingId; }, set subsGuidePendingId(v) { subsGuidePendingId = v; },
+  get subsGuideContainer() { return subsGuideContainer; }, set subsGuideContainer(v) { subsGuideContainer = v; }
 }`;
 
 const ORIGIN = "https://www.youtube.com";
@@ -53,6 +54,13 @@ const headerEntry = ({ href, title } = {}) => make("ytd-guide-entry-renderer", {
 const itemsOf = (...hrefs) => make("div", { id: "items" }, hrefs.map((href) => make("a", href === null ? {} : { href })));
 const section = (...kids) => make("ytd-guide-section-renderer", {}, kids);
 const nativeSubs = () => section(itemsOf("/@native"));
+/** 新しい guide の折りたたみ欄。見出しは #header の中、項目は #section-items-wrapper > #section-items の中にある。 */
+const collapsibleOf = (header, ...hrefs) => make("ytd-guide-collapsible-section-entry-renderer", {}, [
+  make("div", { id: "header" }, header ? [header] : []),
+  make("div", { id: "section-items-wrapper" }, [make("div", { id: "section-items" }, hrefs.map((href) => make("a", { href })))]),
+]);
+/** 新しい guide の全体（1 つの section の #items に、ホームと折りたたみ欄が並ぶ）。 */
+const newGuide = (...collapsibles) => section(make("div", { id: "items" }, [make("a", { href: "/" }), ...collapsibles]));
 
 const chromeWith = () => ({
   runtime: { id: "extension", onMessage: { addListener() {} } },
@@ -94,6 +102,14 @@ describe("findSubsSection", () => {
     assert.equal(fns.findSubsSection(), subs);
   });
 
+  it("先頭の欄を指す添字 0 でも、見出しに頼らずその欄を返す", () => {
+    const { fns, mount } = setup();
+    const subs = nativeSubs();
+    mount(subs);
+    fns.subsGuideSectionIndex = 0;
+    assert.equal(fns.findSubsSection(), subs);
+  });
+
   it("添字が未確定（-1）なら見出しの title が「登録チャンネル」の欄を返す", () => {
     const { fns, mount } = setup();
     const subs = section(headerEntry({ title: "登録チャンネル" }), itemsOf("/feed/history"));
@@ -113,6 +129,45 @@ describe("findSubsSection", () => {
     const subs = section(headerEntry({ title: "Subscriptions" }), itemsOf("/@a"));
     mount(section(headerEntry({ title: "History" }), itemsOf("/feed/history")), subs);
     assert.equal(fns.findSubsSection(), subs);
+  });
+
+  it("新しい guide では、見出しが未描画でも、添字を折りたたみ欄の並びで数えて登録欄を返す", () => {
+    const { fns, mount } = setup();
+    const subs = collapsibleOf(null, "/@a");
+    mount(newGuide(collapsibleOf(headerEntry({ title: "マイページ", href: "/feed/you" }), "/feed/history"), subs));
+    fns.subsGuideContainer = "collapsible";
+    fns.subsGuideSectionIndex = 1;
+    assert.equal(fns.findSubsSection(), subs);
+  });
+
+  it("新しい guide で添字が未確定なら、見出しが /feed/subscriptions の折りたたみ欄を返す（title が別言語でも）", () => {
+    const { fns, mount } = setup();
+    const subs = collapsibleOf(headerEntry({ title: "Abonnements", href: "/feed/subscriptions" }), "/@a");
+    mount(newGuide(collapsibleOf(headerEntry({ title: "You", href: "/feed/you" }), "/feed/history"), subs));
+    assert.equal(fns.findSubsSection(), subs);
+  });
+
+  it("新しい guide で添字が古い section の並びを指していても、見出しから折りたたみ欄を返す", () => {
+    const { fns, mount } = setup();
+    const subs = collapsibleOf(headerEntry({ title: "登録チャンネル", href: "/feed/subscriptions" }), "/@a");
+    mount(newGuide(subs));
+    fns.subsGuideSectionIndex = 0;
+    assert.equal(fns.findSubsSection(), subs);
+  });
+
+  it("旧 guide の見出し（/feed/channels へ遷移する折りたたみ要素）は、#section-items を持っていても外側の section を返す", () => {
+    const { fns, mount } = setup();
+    const oldHeader = collapsibleOf(headerEntry({ title: "Subscriptions", href: "/feed/channels" }));
+    const outer = section(make("div", { id: "items" }, [oldHeader, make("a", { href: "/@a" })]));
+    mount(outer);
+    assert.equal(fns.findSubsSection(), outer);
+  });
+
+  it("#section-items がまだ無い折りたたみ欄は、見出しが /feed/subscriptions でも返さない", () => {
+    const { fns, mount } = setup();
+    const header = headerEntry({ title: "Abonnements", href: "/feed/subscriptions" });
+    mount(newGuide(make("ytd-guide-collapsible-section-entry-renderer", {}, [header])));
+    assert.equal(fns.findSubsSection(), null);
   });
 
   it("添字も見出しもなければ null", () => {
@@ -163,6 +218,23 @@ describe("isSubsSection", () => {
     const items = itemsOf();
     items.append(make("a", { class: SHORTCUT_MARKER, href: "/@mine" }));
     assert.equal(fns.isSubsSection(section(items)), false);
+  });
+
+  it("新しい guide の全体を包む section は、中の登録欄のリンクがあっても false", () => {
+    assert.equal(fns.isSubsSection(newGuide(collapsibleOf(headerEntry({ href: "/feed/subscriptions" }), "/@a"))), false);
+  });
+
+  it("折りたたみ欄のリンクの後ろに、section 直下の /@ リンクがあれば true", () => {
+    const items = make("div", { id: "items" }, [collapsibleOf(null, "/@a"), make("a", { href: "/@native" })]);
+    assert.equal(fns.isSubsSection(section(items)), true);
+  });
+
+  it("新しい guide の折りたたみ欄は #section-items の /@ リンクで true", () => {
+    assert.equal(fns.isSubsSection(collapsibleOf(headerEntry({ href: "/feed/subscriptions" }), "/@a")), true);
+  });
+
+  it("新しい guide の折りたたみ欄でも、#section-items の項目に印がなければ false", () => {
+    assert.equal(fns.isSubsSection(collapsibleOf(headerEntry({ href: "/feed/you" }), "/feed/history")), false);
   });
 
   it("自前の要素の後ろにネイティブの /@ リンクがあれば true", () => {
@@ -238,6 +310,21 @@ describe("onSubsGuideMessage", () => {
     assert.deepEqual([env.fns.subsGuidePendingId, env.fns.subsGuideSectionIndex], [null, 2]);
   });
 
+  it("新しい guide の応答を受理すると、添字が折りたたみ欄を指すことを覚える", async () => {
+    const env = waiting();
+    deliver(env, JSON.stringify({ ...withEntries, container: "collapsible", sort: "GUIDE_SORT_UNKNOWN" }));
+    await settle();
+    assert.equal(env.fns.subsGuideContainer, "collapsible");
+  });
+
+  it("折りたたみ欄を覚えた後に旧 guide の応答を受理すると、section に戻す", async () => {
+    const env = waiting();
+    env.fns.subsGuideContainer = "collapsible";
+    deliver(env, JSON.stringify(withEntries));
+    await settle();
+    assert.equal(env.fns.subsGuideContainer, "section");
+  });
+
   it("entries が空の応答では、覚えていた添字を -1 に戻す", () => {
     const env = waiting();
     deliver(env, JSON.stringify(good));
@@ -273,6 +360,16 @@ describe("withSubsItemsObserverPaused", () => {
     const { fns, items } = watching(loggingObserver(log));
     fns.withSubsItemsObserverPaused(() => { log.push("write"); });
     assert.deepEqual(log, ["disconnect", "write", "takeRecords", ["observe", items, { childList: true }]]);
+  });
+
+  it("新しい guide の折りたたみ欄では #section-items を観察し直す", () => {
+    const log = [];
+    const { fns } = setup();
+    const subs = collapsibleOf(null, "/@a");
+    fns.leftnavInjectObserver = loggingObserver(log);
+    fns.leftnavSectionWatched = subs;
+    fns.withSubsItemsObserverPaused(() => {});
+    assert.deepEqual(log, ["disconnect", "takeRecords", ["observe", subs.querySelector("#section-items"), { childList: true }]]);
   });
 
   it("書き込みが例外でも observer を観察し直し、例外はそのまま投げる", () => {
@@ -490,6 +587,13 @@ describe("attachItemsObserver", () => {
       [1, [{ target: next.querySelector("#items"), options: { childList: true } }]]);
   });
 
+  it("新しい guide の折りたたみ欄では #section-items を観察する", () => {
+    const { fns, observerList } = setup();
+    const subs = collapsibleOf(null, "/@a");
+    fns.attachItemsObserver(subs);
+    assert.deepEqual(observerList[0].observed, [{ target: subs.querySelector("#section-items"), options: { childList: true } }]);
+  });
+
   it("#items が無い欄では、観察対象の欄だけ更新して observer は作らない", () => {
     const { fns, observerList } = setup();
     const bare = section();
@@ -633,6 +737,17 @@ describe("scheduleLeftnavReinject", () => {
       env.fns.scheduleLeftnavReinject();
       fire(env);
       assert.deepEqual(log, ["disconnect", "inject", "takeRecords", ["observe", items, { childList: true }]]);
+    });
+
+    it("新しい guide の折りたたみ欄では #section-items を観察し直す", () => {
+      const log = [];
+      const env = setup();
+      const subs = collapsibleOf(null, "/@a");
+      env.fns.leftnavInjectObserver = loggingObserver(log);
+      env.fns.leftnavSectionWatched = subs;
+      env.fns.scheduleLeftnavReinject();
+      fire(env);
+      assert.deepEqual(log, ["disconnect", "takeRecords", ["observe", subs.querySelector("#section-items"), { childList: true }]]);
     });
 
     it("observer が無くても再注入だけは行う", () => {

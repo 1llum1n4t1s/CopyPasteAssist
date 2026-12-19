@@ -35,46 +35,62 @@ describe("normalizeGuideSubsPayload", () => {
     it("sort が無ければ null", () => { assert.equal(normalize(payload({ sort: undefined })), null); });
 
     it("CHANNEL_ACTIVITY を受理する", () => {
-      assert.deepEqual(normalize(payload({ sort: "CHANNEL_ACTIVITY" })), { sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: [] });
+      assert.deepEqual(normalize(payload({ sort: "CHANNEL_ACTIVITY" })), { container: "section", sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: [] });
     });
     it("CHANNEL_RELEVANCE を受理する", () => {
-      assert.deepEqual(normalize(payload({ sort: "CHANNEL_RELEVANCE" })), { sectionIndex: 1, sort: "CHANNEL_RELEVANCE", entries: [] });
+      assert.deepEqual(normalize(payload({ sort: "CHANNEL_RELEVANCE" })), { container: "section", sectionIndex: 1, sort: "CHANNEL_RELEVANCE", entries: [] });
     });
     it("CHANNEL_ALPHABETICAL を受理する", () => {
-      assert.deepEqual(normalize(payload({ sort: "CHANNEL_ALPHABETICAL" })), { sectionIndex: 1, sort: "CHANNEL_ALPHABETICAL", entries: [] });
+      assert.deepEqual(normalize(payload({ sort: "CHANNEL_ALPHABETICAL" })), { container: "section", sectionIndex: 1, sort: "CHANNEL_ALPHABETICAL", entries: [] });
+    });
+    it("新しい guide の GUIDE_SORT_UNKNOWN を受理する", () => {
+      assert.deepEqual(normalize(payload({ sort: "GUIDE_SORT_UNKNOWN" })), { container: "section", sectionIndex: 1, sort: "GUIDE_SORT_UNKNOWN", entries: [] });
+    });
+
+    it("container が collapsible なら collapsible を返す", () => {
+      assert.deepEqual(normalize(payload({ container: "collapsible" })), { container: "collapsible", sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: [] });
+    });
+    it("container が section なら section を返す", () => {
+      assert.deepEqual(normalize(payload({ container: "section" })), { container: "section", sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: [] });
+    });
+    it("container が未知の値なら section に倒す", () => {
+      assert.deepEqual(normalize(payload({ container: "other" })), { container: "section", sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: [] });
+    });
+    it("entries が null でも container を返す", () => {
+      assert.deepEqual(normalize(payload({ container: "collapsible", entries: null })), { container: "collapsible", sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: null });
     });
 
     it("整数の sectionIndex はそのまま返す", () => {
-      assert.deepEqual(normalize(payload({ sectionIndex: 3 })), { sectionIndex: 3, sort: "CHANNEL_ACTIVITY", entries: [] });
+      assert.deepEqual(normalize(payload({ sectionIndex: 3 })), { container: "section", sectionIndex: 3, sort: "CHANNEL_ACTIVITY", entries: [] });
     });
     it("0 の sectionIndex はそのまま返す", () => {
-      assert.deepEqual(normalize(payload({ sectionIndex: 0 })), { sectionIndex: 0, sort: "CHANNEL_ACTIVITY", entries: [] });
+      assert.deepEqual(normalize(payload({ sectionIndex: 0 })), { container: "section", sectionIndex: 0, sort: "CHANNEL_ACTIVITY", entries: [] });
     });
     it("整数でない sectionIndex は -1", () => {
-      assert.deepEqual(normalize(payload({ sectionIndex: 1.5 })), { sectionIndex: -1, sort: "CHANNEL_ACTIVITY", entries: [] });
+      assert.deepEqual(normalize(payload({ sectionIndex: 1.5 })), { container: "section", sectionIndex: -1, sort: "CHANNEL_ACTIVITY", entries: [] });
     });
     it("文字列の sectionIndex は -1", () => {
-      assert.deepEqual(normalize(payload({ sectionIndex: "1" })), { sectionIndex: -1, sort: "CHANNEL_ACTIVITY", entries: [] });
+      assert.deepEqual(normalize(payload({ sectionIndex: "1" })), { container: "section", sectionIndex: -1, sort: "CHANNEL_ACTIVITY", entries: [] });
     });
     it("sectionIndex が無ければ -1", () => {
-      assert.deepEqual(normalize(payload({ sectionIndex: undefined })), { sectionIndex: -1, sort: "CHANNEL_ACTIVITY", entries: [] });
+      assert.deepEqual(normalize(payload({ sectionIndex: undefined })), { container: "section", sectionIndex: -1, sort: "CHANNEL_ACTIVITY", entries: [] });
     });
   });
 
   describe("entries の形", () => {
     it("entries が null なら section 無しとして entries: null を返す", () => {
-      assert.deepEqual(normalize(payload({ entries: null })), { sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: null });
+      assert.deepEqual(normalize(payload({ entries: null })), { container: "section", sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: null });
     });
     it("entries が空配列なら空配列を返す", () => {
-      assert.deepEqual(normalize(payload({ entries: [] })), { sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: [] });
+      assert.deepEqual(normalize(payload({ entries: [] })), { container: "section", sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: [] });
     });
     it("entries が配列でなければ null", () => { assert.equal(normalize(payload({ entries: "x" })), null); });
     it("entries が undefined なら null", () => { assert.equal(normalize(payload({ entries: undefined })), null); });
     it("499 件は受理する", () => {
-      assert.deepEqual(normalize(payload({ entries: new Array(499).fill(g(1)) })), { sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: new Array(499).fill(entryOut(1)) });
+      assert.deepEqual(normalize(payload({ entries: new Array(499).fill(g(1)) })), { container: "section", sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: new Array(499).fill(entryOut(1)) });
     });
     it("500 件ちょうどは受理する", () => {
-      assert.deepEqual(normalize(payload({ entries: new Array(500).fill(g(1)) })), { sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: new Array(500).fill(entryOut(1)) });
+      assert.deepEqual(normalize(payload({ entries: new Array(500).fill(g(1)) })), { container: "section", sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: new Array(500).fill(entryOut(1)) });
     });
     it("501 件は null", () => { assert.equal(normalize(payload({ entries: new Array(501).fill(g(1)) })), null); });
   });
@@ -136,13 +152,13 @@ describe("normalizeGuideSubsPayload", () => {
     it("全フィールドを埋めた項目を同じ形で返す", () => {
       const entry = g(1, { url: "/@a", name: "A", avatar: "https://yt3.example/a", live: true, fresh: true });
       assert.deepEqual(normalize(payload({ entries: [entry] })), {
-        sectionIndex: 1, sort: "CHANNEL_ACTIVITY",
+        container: "section", sectionIndex: 1, sort: "CHANNEL_ACTIVITY",
         entries: [{ id: uc(1), url: "/@a", name: "A", avatar: "https://yt3.example/a", live: true, fresh: true }],
       });
     });
     it("不正な項目を除き、残りの順序を保つ", () => {
       assert.deepEqual(normalize(payload({ entries: [g(1), null, g(2, { id: "UCshort" }), g(3)] })), {
-        sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: [entryOut(1), entryOut(3)],
+        container: "section", sectionIndex: 1, sort: "CHANNEL_ACTIVITY", entries: [entryOut(1), entryOut(3)],
       });
     });
   });
